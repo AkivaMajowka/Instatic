@@ -19,6 +19,7 @@ import { BookOpenSolidIcon } from 'pixel-art-icons/icons/book-open-solid'
 import { BoxSolidIcon } from 'pixel-art-icons/icons/box-solid'
 import { BoxStackSolidIcon } from 'pixel-art-icons/icons/box-stack-solid'
 import { CircleAlertSolidIcon } from 'pixel-art-icons/icons/circle-alert-solid'
+import { CodeIcon } from 'pixel-art-icons/icons/code'
 import { AiSettingsSolidIcon } from 'pixel-art-icons/icons/ai-settings-solid'
 import { Bulletlist2SharpIcon } from 'pixel-art-icons/icons/bulletlist-2-sharp'
 import { ColorsSwatchSolidIcon } from 'pixel-art-icons/icons/colors-swatch-solid'
@@ -38,6 +39,7 @@ const PLUGIN_PANEL_ICONS: Record<string, IconComponent> = {
   'box': BoxSolidIcon,
   'box-stack': BoxStackSolidIcon,
   'circle-alert': CircleAlertSolidIcon,
+  'code': CodeIcon,
   'ai-settings-solid': AiSettingsSolidIcon,
   'bulletlist-2-sharp': Bulletlist2SharpIcon,
   'colors-swatch': ColorsSwatchSolidIcon,

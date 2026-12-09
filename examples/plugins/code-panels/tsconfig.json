@@ -1,0 +1,35 @@
+{
+  "//": "Standalone (no `extends`): through `extends`, Bun resolves these relative `paths` against the wrong directory unless `baseUrl` is set, and `baseUrl` is deprecated in TypeScript 6. Compiler options mirror tsconfig.app.json.",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../../../node_modules/.tmp/tsconfig.code-panels.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["node", "vite/client", "bun"],
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    "paths": {
+      "@core/*": ["../../../src/core/*"],
+      "@modules/*": ["../../../src/modules/*"],
+      "@ui/*": ["../../../src/ui/*"],
+      "@admin/*": ["../../../src/admin/*"],
+      "@site/*": ["../../../src/admin/pages/site/*"],
+      "@content/*": ["../../../src/admin/pages/content/*"],
+      "@plugins/*": ["../../../src/admin/pages/plugins/*"],
+      "@users/*": ["../../../src/admin/pages/users/*"],
+      "@instatic/host-ui": ["../../../src/admin/plugin-host-ui/index.ts"],
+      "@instatic/host-hooks": ["../../../src/admin/plugin-host-hooks/index.ts"]
+    }
+  },
+  "include": ["."],
+  "exclude": ["dist"]
+}

@@ -52,6 +52,7 @@ A plugin is a zip package containing a `plugin.json` manifest and one or more bu
 | Plugin host UI primitives      | `src/admin/plugin-host-ui/`               |
 | Plugin host React hooks        | `src/admin/plugin-host-hooks/`            |
 | Example template plugin        | `examples/plugins/template/`              |
+| Example editor-panel plugin    | `examples/plugins/code-panels/` (TypeScript, React panel, store actions) |
 | Installed plugins on disk      | `uploads/plugins/<id>/<version>/`         |
 
 ---
@@ -1456,7 +1457,7 @@ Risk levels:
 | `editor.store.write`        | Editor               | High      | Mutate editor store state through a host transaction                    |
 | `editor.fragments`          | Editor               | High      | Insert site fragments into the open document (may add classes, tokens, components, media and data tables) and apply themes (replace the site's design variables) |
 | `editor.canvas`             | Editor               | High      | Register canvas overlay React components                                |
-| `editor.panels`             | Editor               | Medium    | Register left-sidebar panels. Use `definePluginPanel({ id, label, iconName, accent? })` from the SDK — `accent` pins a specific rail tint; omit it to let the host derive one automatically from the panel identity. |
+| `editor.panels`             | Editor               | Medium    | Register left-sidebar panels. Use `definePluginPanel({ id, label, iconName, accent? })` from the SDK — `iconName` must be one of the curated rail icons in `src/admin/pages/site/sidebars/PanelRail/pluginPanelIcons.ts` (unknown names fall back to a box); `accent` pins a specific rail tint; omit it to let the host derive one automatically from the panel identity. |
 | `modules.register`          | Editor / manifest    | High      | Ship new modules to the canvas module library                           |
 | `loops.register`            | Editor / server / manifest | Medium | Register custom `base.loop` sources                                  |
 | `visualComponents.register` | Admin / manifest     | Medium    | Ship VCs / page templates / class / layout packs (via `pack/site.json`) |
@@ -1679,6 +1680,7 @@ export default definePlugin({
   - `server/plugins/host/routeIo.ts` — route request/response (de)serialization
   - `server/plugins/runtime.ts` — plugin HTTP route forwarder (`handleServerPluginRuntimeRequest`)
   - `examples/plugins/template/` — example plugin
+  - `examples/plugins/code-panels/` — example editor-panel plugin (Code panel: nested CSS, rendered HTML, page script)
 - Gate tests:
   - `src/__tests__/architecture/plugin-rpc-target-registry.test.ts` — every schema target has a handler; every `TARGET_PERMISSIONS` key is a real target; the full target→permission table is locked to the security contract
   - `src/__tests__/architecture/plugin-sandbox-invariants.test.ts`

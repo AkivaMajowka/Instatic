@@ -114,7 +114,7 @@ Three categories, three voices:
 ### "I want to write a plugin"
 
 1. [`features/plugin-system.md`](features/plugin-system.md) — the SDK surface, lifecycle, sandbox rules.
-2. `examples/plugins/template/` — working example.
+2. `examples/plugins/template/` — working example; `examples/plugins/code-panels/` — a TypeScript editor-panel plugin.
 3. `src/core/plugin-sdk/capabilities.ts` — permission catalog (source of truth).
 
 ### "I want to deploy / operate the CMS"
