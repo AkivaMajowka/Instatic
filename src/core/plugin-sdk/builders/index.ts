@@ -61,7 +61,7 @@ export type {
   PluginUiTextProps,
   PluginUiTextareaProps,
 } from './adminApp'
-export { definePluginPanel } from './panel'
+export { definePluginPanel, invalidPluginPanelOptions } from './panel'
 export type {
   DefinePluginEditorPanelConfig,
   PluginEditorPanelComponent,

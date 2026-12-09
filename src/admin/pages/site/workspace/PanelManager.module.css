@@ -1,0 +1,11 @@
+.heading {
+  padding: var(--space-3xs) var(--space-xs);
+  color: var(--text-subtle);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.check {
+  display: inline-flex;
+  width: 12px;
+}

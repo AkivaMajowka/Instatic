@@ -28,9 +28,8 @@ const TABS: ReadonlyArray<{ value: FrameworkPanelTab; label: string }> = [
 ]
 
 export function FrameworkPanel({
-  mode,
   dragHandleProps,
-  onToggleMode,
+  dock,
 }: DockablePanelProps) {
   const tab = useEditorStore((s) => s.frameworkPanelTab)
   const setTab = useEditorStore((s) => s.setFrameworkPanelTab)
@@ -43,10 +42,8 @@ export function FrameworkPanel({
       title="Framework"
       testId="framework-panel"
       onClose={() => setOpen(false)}
-      mode={mode}
       dragHandleProps={dragHandleProps}
-      onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dock={dock}
       headerActions={
         <Button
           variant="ghost"

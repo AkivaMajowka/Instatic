@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type CSSProperties } from 'react'
 import { useEditorStore } from '@site/store/store'
-import type { LeftSidebarPanelId } from '@site/store/slices/uiSlice'
+import { PanelManagerButton, useWorkspacePanels, type ToolPanelId } from '@site/workspace'
 import type { IconComponent } from 'pixel-art-icons/types'
 import { AiSettingsSolidIcon } from 'pixel-art-icons/icons/ai-settings-solid'
 import { DatabaseSolidIcon } from 'pixel-art-icons/icons/database-solid'
@@ -17,7 +17,7 @@ import { resolvePluginPanelIcon } from './pluginPanelIcons'
 import styles from './PanelRail.module.css'
 
 interface PrimaryRailItem {
-  id: LeftSidebarPanelId
+  id: ToolPanelId
   label: string
   icon: IconComponent
   iconName: string
@@ -96,20 +96,36 @@ export function PanelRail({
   canUseAiChat = true,
   railOnly = false,
 }: PanelRailProps) {
-  const explorerOpen = useEditorStore((s) => s.explorerPanelOpen)
-  const selectorsOpen = useEditorStore((s) => s.selectorsPanelOpen)
-  const frameworkOpen = useEditorStore((s) => s.frameworkPanelOpen)
-  const dependenciesOpen = useEditorStore((s) => s.dependenciesPanelOpen)
-  const agentOpen = useEditorStore((s) => s.isAgentOpen)
-  const leftPanelModes = useEditorStore((s) => s.leftPanelModes)
-  const activePluginPanelId = useEditorStore((s) => s.activePluginPanelId)
-  const pluginPanelMode = useEditorStore((s) => s.pluginPanelMode)
+  const entries = useWorkspacePanels()
+  const entryById = new Map<string, (typeof entries)[number]>(entries.map((entry) => [entry.id, entry]))
 
-  const toggleLeftSidebarPanel = useEditorStore((s) => s.toggleLeftSidebarPanel)
-  const setLeftSidebarPanel = useEditorStore((s) => s.setLeftSidebarPanel)
-  const toggleActivePluginPanel = useEditorStore((s) => s.toggleActivePluginPanel)
-  const setActivePluginPanel = useEditorStore((s) => s.setActivePluginPanel)
+  const toggleToolPanel = useEditorStore((s) => s.toggleToolPanel)
+  const openToolPanel = useEditorStore((s) => s.openToolPanel)
+  const togglePluginPanel = useEditorStore((s) => s.togglePluginPanel)
+  const setPluginPanelOpen = useEditorStore((s) => s.setPluginPanelOpen)
   const setPropertiesPanel = useEditorStore((s) => s.setPropertiesPanel)
+  const hoverZones = useEditorStore((s) => s.hoverZones)
+  const revealedZone = useEditorStore((s) => s.revealedZone)
+  const setRevealedZone = useEditorStore((s) => s.setRevealedZone)
+
+  /**
+   * A rail click on a panel whose zone opens on hover: an open panel in a
+   * hidden zone is brought into view rather than closed, and opening one
+   * slides its zone in.
+   */
+  function toggleEntry(entry: (typeof entries)[number] | undefined, toggle: () => void) {
+    const zone = entry && entry.placement !== 'floating' && hoverZones.includes(entry.placement) ? entry.placement : null
+    if (!entry || !zone) {
+      toggle()
+      return
+    }
+    if (entry.open && revealedZone !== zone) {
+      setRevealedZone(zone)
+      return
+    }
+    if (!entry.open) setRevealedZone(zone)
+    toggle()
+  }
 
   // Subscribe to the plugin runtime so newly-registered panels appear in the
   // rail without a manual refresh. The runtime emits on every register/reset
@@ -123,49 +139,46 @@ export function PanelRail({
   const commands = useSyncExternalStore(subscribePluginRuntime, getDockCommands, () => NO_DOCK_COMMANDS)
   const dockCommands = editable && workspace === 'site' ? commands : NO_DOCK_COMMANDS
 
-  const panelOpenById = {
-    explorer: explorerOpen,
-    agent: agentOpen,
-    selectors: selectorsOpen,
-    framework: frameworkOpen,
-    dependencies: dependenciesOpen,
-  } satisfies Record<LeftSidebarPanelId, boolean>
-
   // Read-only callers (Viewer / Client) see only the Explorer panel (the
   // Layers / Pages / Media navigation surfaces). Style/runtime editing panels
   // only appear when the user can edit structure. The AI assistant follows
-  // `ai.chat`, independent of editability.
-  const READ_ONLY_RAIL_IDS = new Set<LeftSidebarPanelId>(['explorer'])
-  const visiblePrimaryItems = editable
-    ? PRIMARY_RAIL_ITEMS
-    : PRIMARY_RAIL_ITEMS.filter((item) => READ_ONLY_RAIL_IDS.has(item.id))
-  const visibleGlobalItems = canUseAiChat ? GLOBAL_RAIL_ITEMS : []
+  // `ai.chat`, independent of editability. Panels switched off in the Panel
+  // Manager leave the rail.
+  const onRail = (id: string) => {
+    const entry = entryById.get(id)
+    return entry !== undefined && entry.available && entry.enabled
+  }
+  const visiblePrimaryItems = PRIMARY_RAIL_ITEMS.filter((item) => onRail(item.id))
+  const visibleGlobalItems = canUseAiChat ? GLOBAL_RAIL_ITEMS.filter((item) => onRail(item.id)) : []
 
   function railIdentity(item: PrimaryRailItem) {
     return `${workspace}:${item.id}:${item.label}`
   }
 
-  function revealBuiltInPanel(panelId: LeftSidebarPanelId) {
+  function revealBuiltInPanel(panelId: ToolPanelId) {
     setPropertiesPanel({ collapsed: true })
-    setLeftSidebarPanel(panelId)
+    openToolPanel(panelId)
   }
 
   function revealPluginPanel(panelId: string) {
     setPropertiesPanel({ collapsed: true })
-    setActivePluginPanel(panelId)
+    setPluginPanelOpen(panelId, true)
   }
 
   function toRailItem(item: PrimaryRailItem, accent: RailAccent): RailItem {
+    const entry = entryById.get(item.id)
+    const open = entry?.open ?? false
     return {
       ...item,
-      open: panelOpenById[item.id] && !railOnly,
-      detached: panelOpenById[item.id] && leftPanelModes[item.id] === 'floating',
+      open: open && !railOnly,
+      // Muted while the panel sits outside the left sidebar.
+      detached: open && entry?.placement !== 'left',
       onToggle: () => {
         if (railOnly) {
           revealBuiltInPanel(item.id)
           return
         }
-        toggleLeftSidebarPanel(item.id)
+        toggleEntry(entry, () => toggleToolPanel(item.id))
       },
       accent,
     }
@@ -200,23 +213,27 @@ export function PanelRail({
     (panel) => 'accent' in panel ? panel.accent : undefined,
   )
   const pluginItems: RailItem[] = editable
-    ? pluginPanels.map((panel, index) => ({
-        id: `plugin:${panel.id}`,
-        label: panel.label,
-        icon: resolvePluginPanelIcon(panel.iconName),
-        iconName: panel.iconName,
-        accent: pluginAccents[index] ?? 'mint',
-        open: activePluginPanelId === panel.id && !railOnly,
-        detached: activePluginPanelId === panel.id && pluginPanelMode === 'floating',
-        onToggle: () => {
-          if (railOnly) {
-            revealPluginPanel(panel.id)
-            return
-          }
-          toggleActivePluginPanel(panel.id)
-        },
-        shortcutLabel: panel.shortcutLabel,
-      }))
+    ? pluginPanels.flatMap((panel, index) => {
+        const entry = entryById.get(`plugin:${panel.id}`)
+        if (!entry?.enabled) return []
+        return [{
+          id: `plugin:${panel.id}`,
+          label: panel.label,
+          icon: resolvePluginPanelIcon(panel.iconName),
+          iconName: panel.iconName,
+          accent: pluginAccents[index] ?? 'mint',
+          open: entry.open && !railOnly,
+          detached: entry.open && entry.placement !== 'left',
+          onToggle: () => {
+            if (railOnly) {
+              revealPluginPanel(panel.id)
+              return
+            }
+            toggleEntry(entry, () => togglePluginPanel(panel.id))
+          },
+          shortcutLabel: panel.shortcutLabel,
+        }]
+      })
     : []
 
   for (const [index, command] of dockCommands.entries()) {
@@ -259,13 +276,12 @@ export function PanelRail({
           </div>
         )}
       </div>
-      {globalItems.length > 0 && (
-        <div className={styles.globalGroup} data-testid="panel-rail-global">
-          {globalItems.map((item) => (
-            <RailButton key={item.id} item={item} />
-          ))}
-        </div>
-      )}
+      <div className={styles.globalGroup} data-testid="panel-rail-global">
+        {globalItems.map((item) => (
+          <RailButton key={item.id} item={item} />
+        ))}
+        {workspace === 'site' && <PanelManagerButton />}
+      </div>
     </nav>
   )
 }

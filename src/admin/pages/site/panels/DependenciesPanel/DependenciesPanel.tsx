@@ -8,9 +8,8 @@ import {
 import { RegistryPanel } from './RegistryPanel'
 
 export function DependenciesPanel({
-  mode = 'docked',
   dragHandleProps,
-  onToggleMode,
+  dock,
 }: DockablePanelProps) {
   const isOpen = useEditorStore((s) => s.dependenciesPanelOpen)
   const setDependenciesPanelOpen = useEditorStore((s) => s.setDependenciesPanelOpen)
@@ -27,10 +26,8 @@ export function DependenciesPanel({
       title="Dependencies"
       testId="dependencies-panel"
       onClose={() => setDependenciesPanelOpen(false)}
-      mode={mode}
       dragHandleProps={dragHandleProps}
-      onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dock={dock}
       body="bare"
     >
       <RegistryPanel />

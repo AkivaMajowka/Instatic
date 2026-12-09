@@ -88,6 +88,22 @@ describe('NodeRenderer editor attributes', () => {
 
     expect(useEditorStore.getState().selectedNodeId).toBe('image')
   })
+
+  it('activates a focused node with plain Enter only — ⌘↵ / Ctrl+↵ are shortcuts, not ⌘-clicks', async () => {
+    setupImagePage(['image'])
+    renderCanvas()
+
+    const imageEl = await waitForCanvasImage()
+    // A ⌘-click would toggle the node out of the selection.
+    fireEvent.keyDown(imageEl, { key: 'Enter', metaKey: true })
+    fireEvent.keyDown(imageEl, { key: 'Enter', ctrlKey: true })
+    expect(useEditorStore.getState().selectedNodeIds).toEqual(['image'])
+
+    // Plain Enter still activates (selects) from the keyboard.
+    act(() => useEditorStore.setState({ selectedNodeId: null, selectedNodeIds: [] }))
+    fireEvent.keyDown(imageEl, { key: 'Enter' })
+    expect(useEditorStore.getState().selectedNodeId).not.toBeNull()
+  })
 })
 
 async function waitForCanvasImage(): Promise<HTMLElement> {

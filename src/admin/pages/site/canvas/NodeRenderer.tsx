@@ -370,6 +370,10 @@ export const NodeRenderer = memo(function NodeRenderer({ nodeId }: NodeRendererP
       // field the author placed inside their page), we leave the
       // keystroke alone so it can land in the field.
       if (isEditableTextTarget(e.target)) return
+      // Only a plain Enter / Space activates: with ⌘ / Ctrl / Alt it is a
+      // shortcut (e.g. a plugin's ⌘↵ command bar), and treating it as a
+      // ⌘-click would toggle the node out of the selection.
+      if (e.metaKey || e.ctrlKey || e.altKey) return
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         handleNodeClick(nodeId, e as unknown as React.MouseEvent)

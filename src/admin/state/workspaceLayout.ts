@@ -34,6 +34,14 @@ function finiteNumberOrCurrent(value: unknown, current: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : current
 }
 
+export const BOTTOM_ZONE_MIN_HEIGHT = 160
+export const BOTTOM_ZONE_MAX_HEIGHT = 720
+export const BOTTOM_ZONE_DEFAULT_HEIGHT = 280
+
+export function clampBottomZoneHeight(height: number): number {
+  return Math.max(BOTTOM_ZONE_MIN_HEIGHT, Math.min(BOTTOM_ZONE_MAX_HEIGHT, Math.round(height)))
+}
+
 export function clampSidebarWidth(width: number): number {
   return Math.max(SIDEBAR_MIN_WIDTH, Math.min(SIDEBAR_MAX_WIDTH, Math.round(width)))
 }

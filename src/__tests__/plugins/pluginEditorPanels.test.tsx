@@ -214,22 +214,41 @@ describe('PluginEditorPanel host mount', () => {
     expect(screen.getByText('Hello from plugin')).toBeDefined()
   })
 
-  it('clicking the host-rendered close button clears activePluginPanelId', () => {
+  it('renders the plugin\'s headerComponent in the header, right after the title', () => {
+    function Chips() {
+      return <button type="button">.card</button>
+    }
+    pluginRuntime.registerPanel(baseManifest, {
+      id: 'acme.workflow.review',
+      label: 'Review',
+      iconName: 'box-stack',
+      component: NoopPanel,
+      headerComponent: Chips,
+    })
+
+    render(<PluginEditorPanel panelId="acme.workflow.review" />)
+
+    const header = screen.getByRole('toolbar', { name: 'Review panel header' })
+    const chip = screen.getByRole('button', { name: '.card' })
+    expect(header.contains(chip)).toBe(true)
+    // Title first, then the accessory, then the close button.
+    const title = screen.getByText('Review')
+    expect(title.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('clicking the host-rendered close button closes the panel', () => {
     pluginRuntime.registerPanel(baseManifest, {
       id: 'acme.workflow.review',
       label: 'Review',
       iconName: 'box-stack',
       component: NoopPanel,
     })
-    // Mount with the panel open in the store — close button should clear it.
-    const { setActivePluginPanel } = useEditorStore.getState()
-    setActivePluginPanel('acme.workflow.review')
-    expect(useEditorStore.getState().activePluginPanelId).toBe('acme.workflow.review')
+    useEditorStore.getState().setPluginPanelOpen('acme.workflow.review', true)
 
     render(<PluginEditorPanel panelId="acme.workflow.review" />)
     fireEvent.click(screen.getByRole('button', { name: 'Close Review panel' }))
 
-    expect(useEditorStore.getState().activePluginPanelId).toBeNull()
+    expect(useEditorStore.getState().pluginPanelOpen['acme.workflow.review']).toBe(false)
   })
 
   it('shows the unavailable fallback when the panel id is not registered', () => {

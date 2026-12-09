@@ -65,12 +65,12 @@ describe('J6 DomPanel — store layer', () => {
     expect(updatedPage.nodes[page.rootNodeId].children).toContain(nodeId)
   })
 
-  it('toggleLeftSidebarPanel("explorer") opens and closes the Explorer panel', () => {
+  it('toggleToolPanel("explorer") opens and closes the Explorer panel', () => {
     const state = useEditorStore.getState()
     useEditorStore.setState({ explorerPanelOpen: false } as Parameters<typeof useEditorStore.setState>[0])
-    state.toggleLeftSidebarPanel('explorer')
+    state.toggleToolPanel('explorer')
     expect(useEditorStore.getState().explorerPanelOpen).toBe(true)
-    useEditorStore.getState().toggleLeftSidebarPanel('explorer')
+    useEditorStore.getState().toggleToolPanel('explorer')
     expect(useEditorStore.getState().explorerPanelOpen).toBe(false)
   })
 

@@ -15,11 +15,23 @@ import { useBindPluginFragmentsApi } from '@admin/modals/InsertFragment/useBindP
 import { LayoutNameDialog } from '@admin/pages/site/dialogs/LayoutNameDialog'
 import { PropertiesPanel } from '@admin/pages/site/panels/PropertiesPanel'
 import { LeftSidebar } from '@admin/pages/site/sidebars/LeftSidebar'
+import { BottomZone } from '@admin/pages/site/sidebars/BottomZone'
+import {
+  FloatingWorkspacePanels,
+  PanelDragLayer,
+  WorkspaceAccessContext,
+  useZoneTakesSpace,
+  useZoneOpen,
+  usePanelRevealRequests,
+  type WorkspaceAccess,
+} from '@site/workspace'
+import { FrameworkChangeConfirmProvider } from '@admin/shared/dialogs/FrameworkChangeConfirmDialog'
+import { VCDeletionConfirmProvider } from '@admin/shared/dialogs/VCDeletionConfirmDialog'
 import { RuntimeDiagnosticsContext } from '@site/diagnostics'
 import { summarizeRuntimeDiagnostics } from '@core/site-runtime'
 import { RightSidebar } from '@admin/pages/site/sidebars/RightSidebar'
 import { useMobileViewport } from '@admin/lib/mobileViewport'
-import { selectPropertiesPanelVisible, useEditorStore } from '@admin/pages/site/store/store'
+import { useEditorStore } from '@admin/pages/site/store/store'
 import { useNarrowEditorChrome } from '@site/layout/responsiveChrome'
 import { Dialog } from '@ui/components/Dialog'
 import { Button } from '@ui/components/Button'
@@ -69,14 +81,10 @@ export function AdminCanvasEditorBody({
   // a user who can edit the draft site.
   useBindPluginFragmentsApi(canEditDraftSite)
 
-  const propertiesPanelMode = useEditorStore((s) => s.propertiesPanelMode)
   const phone = useMobileViewport()
-  const docked = phone || propertiesPanelMode === 'docked'
-  const inspectorVisible = useEditorStore(selectPropertiesPanelVisible)
   const importHtmlModalOpen = useEditorStore((s) => s.importHtmlModalOpen)
   const insertFragmentModalOpen = useEditorStore((s) => s.insertFragmentModalOpen)
-  const hasRightSidebar = canSaveSite && docked && inspectorVisible
-  const narrowChrome = useNarrowEditorChrome()
+  const access: WorkspaceAccess = { editable: canEditDraftSite, canUseAiChat, canSaveSite, phone }
 
   // Site Explorer organization hooks into this outer DndContext. DomPanel has
   // its own nested DndContext for DOM tree reordering, isolated by dnd-kit.
@@ -102,33 +110,18 @@ export function AdminCanvasEditorBody({
         context is isolated; nested DndContexts are fully supported by dnd-kit.
       */}
       <DndContext sensors={canvasDndSensors} collisionDetection={pointerWithin}>
-        <div className={styles.editorBody}>
-          <LeftSidebar
-            workspace="site"
-            editable={canEditDraftSite}
-            canUseAiChat={canUseAiChat}
-            railOnly={hasRightSidebar && narrowChrome && !phone}
-          />
-          <div
-            className={cn(styles.canvasStage, hasRightSidebar && styles.canvasStageRightSidebarOpen)}
-            data-right-sidebar-expanded={hasRightSidebar ? 'true' : 'false'}
-          >
-            <div className={styles.canvasContent} key="site">
-              {/* Canvas — fills the remaining space between sidebars */}
-              {loadError ? (
-                <SiteEditorLoadError message={loadError} />
-              ) : (
-                <CanvasRoot editable={canEditDraftSite} />
-              )}
-              {/* Properties can be unpinned into the floating draggable overlay. */}
-              {canSaveSite && !docked && <PropertiesPanel variant="floating" />}
-            </div>
-          </div>
-          <RightSidebar
-            docked={canSaveSite && docked}
-            expanded={hasRightSidebar}
-          />
-        </div>
+        <WorkspaceAccessContext value={access}>
+          <FrameworkChangeConfirmProvider>
+            <VCDeletionConfirmProvider>
+              <EditorWorkspace
+                canEditDraftSite={canEditDraftSite}
+                canSaveSite={canSaveSite}
+                canUseAiChat={canUseAiChat}
+                loadError={loadError}
+              />
+            </VCDeletionConfirmProvider>
+          </FrameworkChangeConfirmProvider>
+        </WorkspaceAccessContext>
       </DndContext>
 
       {/* Code editor/media preview: viewport overlay, not constrained by the
@@ -159,6 +152,69 @@ export function AdminCanvasEditorBody({
         </Suspense>
       )}
     </RuntimeDiagnosticsContext.Provider>
+  )
+}
+
+/**
+ * The editor workspace: the left zone (with the rail), the canvas with the
+ * bottom drawer under it, the right zone, and floating panels. Each zone
+ * takes space only while it has a panel showing.
+ */
+function EditorWorkspace({
+  canEditDraftSite,
+  canSaveSite,
+  canUseAiChat,
+  loadError,
+}: Pick<AdminCanvasEditorBodyProps, 'canEditDraftSite' | 'canSaveSite' | 'canUseAiChat' | 'loadError'>) {
+  const phone = useMobileViewport()
+  const narrowChrome = useNarrowEditorChrome()
+  usePanelRevealRequests()
+  // Space-taking zones only: a zone set to open on hover overlays the canvas.
+  const rightOpen = useZoneTakesSpace('right')
+  const bottomOpen = useZoneTakesSpace('bottom')
+  // Edges whose zone opens on hover keep a thin gutter for the reveal strip,
+  // so the strip never sits on top of canvas controls (the live frame's
+  // resize handles).
+  const hoverZones = useEditorStore((s) => s.hoverZones)
+  const leftZoneOpen = useZoneOpen('left')
+  const rightZoneOpen = useZoneOpen('right')
+  const bottomZoneOpen = useZoneOpen('bottom')
+  const hoverEdge = (zone: 'left' | 'right' | 'bottom', open: boolean) =>
+    open && hoverZones.includes(zone) ? 'true' : undefined
+  const propertiesFloating = useEditorStore((s) => s.propertiesPanelMode === 'floating')
+  const propertiesEnabled = useEditorStore((s) => !s.disabledPanels.includes('properties'))
+
+  return (
+    <div className={styles.editorBody}>
+      <LeftSidebar
+        workspace="site"
+        editable={canEditDraftSite}
+        canUseAiChat={canUseAiChat}
+        railOnly={rightOpen && narrowChrome && !phone}
+      />
+      <div
+        className={cn(styles.canvasStage, rightOpen && styles.canvasStageRightSidebarOpen)}
+        data-right-sidebar-expanded={rightOpen ? 'true' : 'false'}
+        data-bottom-zone-open={bottomOpen ? 'true' : undefined}
+        data-hover-left={hoverEdge('left', leftZoneOpen)}
+        data-hover-right={hoverEdge('right', rightZoneOpen)}
+        data-hover-bottom={hoverEdge('bottom', bottomZoneOpen)}
+      >
+        <div className={styles.canvasContent} key="site">
+          {loadError ? (
+            <SiteEditorLoadError message={loadError} />
+          ) : (
+            <CanvasRoot editable={canEditDraftSite} />
+          )}
+          {/* Properties can float over the canvas instead of sitting in a zone. */}
+          {canSaveSite && propertiesEnabled && propertiesFloating && !phone && <PropertiesPanel variant="floating" />}
+        </div>
+        <BottomZone />
+      </div>
+      <RightSidebar />
+      <FloatingWorkspacePanels />
+      <PanelDragLayer />
+    </div>
   )
 }
 

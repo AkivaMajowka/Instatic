@@ -82,9 +82,8 @@ function getEmptyFilterMessage(filter: SelectorFilter, query: string): string {
 }
 
 export function SelectorsPanel({
-  mode = 'docked',
   dragHandleProps,
-  onToggleMode,
+  dock,
 }: SelectorsPanelProps) {
   const site = useEditorStore((s) => s.site)
   const isOpen = useEditorStore((s) => s.selectorsPanelOpen)
@@ -338,10 +337,8 @@ export function SelectorsPanel({
         testId="selectors-panel"
         bodyRef={scrollRef}
         onClose={() => setSelectorsPanelOpen(false)}
-        mode={mode}
         dragHandleProps={dragHandleProps}
-        onToggleMode={onToggleMode}
-        dockLocation="left sidebar"
+        dock={dock}
       >
         <FilterBar<SelectorFilter>
             items={SELECTOR_FILTER_ITEMS}

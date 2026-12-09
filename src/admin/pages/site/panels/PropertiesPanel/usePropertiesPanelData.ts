@@ -30,7 +30,7 @@ import type {
 } from '@core/page-tree'
 import type { VisualComponent } from '@core/visualComponents'
 import type { LoopEntitySource } from '@core/loops/types'
-import type { ActiveDocument, PanelState, FocusedPanel, PanelMode } from '../../store/slices/uiSlice'
+import type { ActiveDocument, PanelState, FocusedPanel } from '../../store/slices/uiSlice'
 
 const DEFAULT_WIDTH = 360
 const MIN_WIDTH = 280
@@ -81,7 +81,6 @@ interface PropertiesPanelData {
   // ─── Panel chrome actions ──────────────────────────────────────────────
   setStatusMessage: (msg: string) => void
   togglePropertiesPanel: () => void
-  setPropertiesPanelMode: (mode: PanelMode) => void
   setFocusedPanel: (panel: FocusedPanel) => void
   renameClass: (classId: string, name: string) => void
   deleteClass: (classId: string) => void
@@ -113,7 +112,6 @@ export function usePropertiesPanelData(): PropertiesPanelData {
   const selectedSelectorClassId = useEditorStore((s) => s.selectedSelectorClassId)
   const selectedSelectorClassIds = useEditorStore(useShallow((s) => s.selectedSelectorClassIds))
   const panelState = useEditorStore((s) => s.propertiesPanel)
-  const setPropertiesPanelMode = useEditorStore((s) => s.setPropertiesPanelMode)
   const togglePropertiesPanel = useEditorStore((s) => s.togglePropertiesPanel)
   const focusedPanel = useEditorStore((s) => s.focusedPanel)
   const setFocusedPanel = useEditorStore((s) => s.setFocusedPanel)
@@ -269,7 +267,6 @@ export function usePropertiesPanelData(): PropertiesPanelData {
 
     setStatusMessage,
     togglePropertiesPanel,
-    setPropertiesPanelMode,
     setFocusedPanel,
     renameClass,
     deleteClass,

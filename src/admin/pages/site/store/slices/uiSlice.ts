@@ -5,18 +5,12 @@ import {
   clampSidebarWidth,
 } from '@admin/state/workspaceLayout'
 import type { PanelMode } from '@admin/state/workspaceLayoutStorage'
+import type { ToolPanelId } from '@site/workspace/workspaceModel'
 
 export type { PanelMode } from '@admin/state/workspaceLayoutStorage'
 
 export type FocusedPanel = 'canvas' | 'domTree' | 'properties' | null
 type FormPreviewState = 'default' | 'submitting' | 'success' | 'error'
-export type LeftSidebarPanelId =
-  | 'explorer'
-  | 'selectors'
-  | 'framework'
-  | 'dependencies'
-  | 'agent'
-export type LeftPanelModes = Record<LeftSidebarPanelId, PanelMode>
 /** Tabs inside the consolidated Framework panel. */
 export type FrameworkPanelTab = 'home' | 'colors' | 'typography' | 'spacing'
 /**
@@ -82,7 +76,6 @@ interface UiSlice {
   propertiesPanelMode: PanelMode
   propertiesPanelAutoOpenSuppressed: boolean
   leftSidebarWidth: number
-  leftPanelModes: LeftPanelModes
   focusedPanel: FocusedPanel
 
   // Settings modal state lives in `settingsSlice` (single source of truth) —
@@ -123,16 +116,6 @@ interface UiSlice {
   frameworkManagerOpen: boolean
   dependenciesPanelOpen: boolean
 
-  /**
-   * Plugin-registered editor panel currently open in the left sidebar, or
-   * `null` when no plugin panel is active. A floating plugin panel may remain
-   * open beside one docked built-in panel. The id is the full panel id registered by the
-   * plugin (e.g. `acme.workflow.review`); the host looks it up in
-   * `pluginRuntime.getPanel(id)` at render time.
-   */
-  activePluginPanelId: string | null
-  pluginPanelMode: PanelMode
-
   // CodeEditorPanel (Task #433) — whether the code editor floating panel is visible
   codeEditorPanelOpen: boolean
 
@@ -148,7 +131,6 @@ interface UiSlice {
   consumePropertiesPanelAutoOpenSuppression: () => boolean
   setPropertiesPanelMode: (mode: PanelMode) => void
   setLeftSidebarWidth: (width: number) => void
-  setLeftSidebarPanelMode: (panel: LeftSidebarPanelId, mode: PanelMode) => void
   togglePropertiesPanel: () => void
   setFocusedPanel: (panel: FocusedPanel) => void
   cycleFocusedPanel: () => void
@@ -172,18 +154,10 @@ interface UiSlice {
   setFrameworkPanelTab: (tab: FrameworkPanelTab) => void
   setFrameworkManagerOpen: (open: boolean) => void
   setDependenciesPanelOpen: (open: boolean) => void
-  setLeftSidebarPanel: (panel: LeftSidebarPanelId | null) => void
-  toggleLeftSidebarPanel: (panel: LeftSidebarPanelId) => void
+  /** Open a built-in tool panel in its zone (panels in one zone stack). */
+  openToolPanel: (panel: ToolPanelId) => void
+  toggleToolPanel: (panel: ToolPanelId) => void
 
-  /**
-   * Open a plugin-registered panel by id. Clears all built-in panels (only
-   * one panel can be active at a time). Pass `null` to close the active
-   * plugin panel without opening anything else.
-   */
-  setActivePluginPanel: (panelId: string | null) => void
-  /** Toggle a plugin panel — open if not active, close if active. */
-  toggleActivePluginPanel: (panelId: string) => void
-  setPluginPanelMode: (mode: PanelMode) => void
 
   /** Show / hide the CodeEditor floating panel. */
   setCodeEditorPanelOpen: (open: boolean) => void
@@ -282,17 +256,9 @@ const DEFAULT_PROPERTIES_PANEL: PanelState = {
   width: PROPERTIES_PANEL_DEFAULT_WIDTH,
 }
 
-const DEFAULT_LEFT_PANEL_MODES: LeftPanelModes = {
-  explorer: 'docked',
-  selectors: 'docked',
-  framework: 'docked',
-  dependencies: 'docked',
-  agent: 'docked',
-}
-
-function setBuiltInPanelOpen(
+function setToolPanelOpen(
   state: EditorStore,
-  panel: LeftSidebarPanelId,
+  panel: ToolPanelId,
   open: boolean,
 ): void {
   if (panel === 'agent') {
@@ -305,20 +271,16 @@ function setBuiltInPanelOpen(
   state.dependenciesPanelOpen = panel === 'dependencies' ? open : state.dependenciesPanelOpen
 }
 
-function isBuiltInPanelOpen(state: EditorStore, panel: LeftSidebarPanelId): boolean {
+/** Whether a built-in tool panel is open. */
+export function isToolPanelOpen(
+  state: Pick<EditorStore, 'isAgentOpen' | 'explorerPanelOpen' | 'selectorsPanelOpen' | 'frameworkPanelOpen' | 'dependenciesPanelOpen'>,
+  panel: ToolPanelId,
+): boolean {
   if (panel === 'agent') return state.isAgentOpen
   if (panel === 'explorer') return state.explorerPanelOpen
   if (panel === 'selectors') return state.selectorsPanelOpen
   if (panel === 'framework') return state.frameworkPanelOpen
   return state.dependenciesPanelOpen
-}
-
-function closeDockedBuiltInPanels(state: EditorStore, except: LeftSidebarPanelId): void {
-  for (const panel of Object.keys(DEFAULT_LEFT_PANEL_MODES) as LeftSidebarPanelId[]) {
-    if (panel !== except && state.leftPanelModes[panel] === 'docked') {
-      setBuiltInPanelOpen(state, panel, false)
-    }
-  }
 }
 
 // Contribute this slice's fields to the combined `EditorStore` type via TS
@@ -332,7 +294,6 @@ export const createUiSlice: EditorStoreSliceCreator<UiSlice> = (set, get) => ({
   propertiesPanelMode: 'docked',
   propertiesPanelAutoOpenSuppressed: false,
   leftSidebarWidth: LEFT_SIDEBAR_DEFAULT_WIDTH,
-  leftPanelModes: { ...DEFAULT_LEFT_PANEL_MODES },
   focusedPanel: 'canvas',
   previewOpen: false,
   formPreviewStates: {},
@@ -347,8 +308,6 @@ export const createUiSlice: EditorStoreSliceCreator<UiSlice> = (set, get) => ({
   frameworkPanelTab: 'home',
   frameworkManagerOpen: false,
   dependenciesPanelOpen: false,
-  activePluginPanelId: null,
-  pluginPanelMode: 'docked',
   codeEditorPanelOpen: false,
   activeEditorFileId: null,
   activeCodeBuffer: null,
@@ -394,18 +353,6 @@ export const createUiSlice: EditorStoreSliceCreator<UiSlice> = (set, get) => ({
     const nextWidth = clampSidebarWidth(width)
     if (Object.is(get().leftSidebarWidth, nextWidth)) return
     set({ leftSidebarWidth: nextWidth })
-  },
-
-  setLeftSidebarPanelMode: (panel, mode) => {
-    if (Object.is(get().leftPanelModes[panel], mode)) return
-    set((state) => {
-      state.leftPanelModes[panel] = mode
-      if (mode === 'docked') {
-        closeDockedBuiltInPanels(state, panel)
-        setBuiltInPanelOpen(state, panel, true)
-        state.activePluginPanelId = null
-      }
-    })
   },
 
   togglePropertiesPanel: () =>
@@ -482,55 +429,11 @@ export const createUiSlice: EditorStoreSliceCreator<UiSlice> = (set, get) => ({
 
   setDependenciesPanelOpen: (open) => set({ dependenciesPanelOpen: open }),
 
-  setLeftSidebarPanel: (panel) =>
-    set((state) => {
-      if (panel === null) {
-        for (const id of Object.keys(DEFAULT_LEFT_PANEL_MODES) as LeftSidebarPanelId[]) {
-          if (state.leftPanelModes[id] === 'docked') setBuiltInPanelOpen(state, id, false)
-        }
-        return
-      }
-      if (state.leftPanelModes[panel] === 'docked') {
-        closeDockedBuiltInPanels(state, panel)
-        state.activePluginPanelId = null
-      }
-      setBuiltInPanelOpen(state, panel, true)
-    }),
+  openToolPanel: (panel) => set((state) => setToolPanelOpen(state, panel, true)),
 
-  toggleLeftSidebarPanel: (panel) => {
-    const state = get()
-    if (isBuiltInPanelOpen(state, panel)) {
-      set((draft) => setBuiltInPanelOpen(draft, panel, false))
-      return
-    }
-    get().setLeftSidebarPanel(panel)
-  },
-
-  setActivePluginPanel: (panelId) =>
-    set((state) => {
-      if (panelId !== null && state.pluginPanelMode === 'docked') {
-        for (const id of Object.keys(DEFAULT_LEFT_PANEL_MODES) as LeftSidebarPanelId[]) {
-          if (state.leftPanelModes[id] === 'docked') setBuiltInPanelOpen(state, id, false)
-        }
-      }
-      state.activePluginPanelId = panelId
-    }),
-
-  toggleActivePluginPanel: (panelId) => {
-    const current = get().activePluginPanelId
-    get().setActivePluginPanel(current === panelId ? null : panelId)
-  },
-
-  setPluginPanelMode: (mode) => {
-    if (Object.is(get().pluginPanelMode, mode)) return
-    set((state) => {
-      state.pluginPanelMode = mode
-      if (mode === 'docked' && state.activePluginPanelId !== null) {
-        for (const id of Object.keys(DEFAULT_LEFT_PANEL_MODES) as LeftSidebarPanelId[]) {
-          if (state.leftPanelModes[id] === 'docked') setBuiltInPanelOpen(state, id, false)
-        }
-      }
-    })
+  toggleToolPanel: (panel) => {
+    const open = isToolPanelOpen(get(), panel)
+    set((state) => setToolPanelOpen(state, panel, !open))
   },
 
   setCodeEditorPanelOpen: (open) => set({ codeEditorPanelOpen: open }),

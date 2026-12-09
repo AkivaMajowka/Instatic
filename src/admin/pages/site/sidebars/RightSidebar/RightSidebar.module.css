@@ -31,8 +31,45 @@
     overflow: hidden;
 }
 
+/* Open on hover: the sidebar takes no width; its zone hangs over the canvas
+   from the right edge, slid out until revealed. */
+.sidebar[data-hover="true"] {
+    overflow: visible;
+}
+
+.sidebar[data-hover="true"] > .panelSlot {
+    background: var(--bg-body);
+    box-shadow: var(--shadow-panel);
+    will-change: transform, opacity;
+    transition:
+        transform 180ms cubic-bezier(0.2, 0, 0, 1),
+        opacity 180ms cubic-bezier(0.2, 0, 0, 1),
+        visibility 0s;
+}
+
+.sidebar[data-hover="true"] > .panelSlot[data-revealed="false"] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(var(--space-xl));
+    pointer-events: none;
+    transition:
+        transform 120ms cubic-bezier(0.4, 0, 1, 1),
+        opacity 120ms cubic-bezier(0.4, 0, 1, 1),
+        visibility 0s linear 120ms;
+}
+
+/* The reveal strip along the window's right edge. */
+.hoverEdge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--space-xs);
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .sidebar {
+    .sidebar,
+    .sidebar[data-hover="true"] > .panelSlot {
         transition: none;
     }
 }
@@ -40,19 +77,19 @@
 @media (max-width: 760px) {
     /* The inspector covers the canvas. Release it immediately when returning
        so the next tap reaches the selected block at its original position. */
-    .sidebar[data-mode="docked"] {
+    .sidebar {
         transition: none;
     }
 
-    .sidebar[data-mode="docked"][data-expanded="true"] {
+    .sidebar[data-expanded="true"] {
         width: 100%;
     }
 
-    .sidebar[data-mode="docked"] > .panelSlot {
+    .sidebar > .panelSlot {
         width: 100%;
     }
 
-    .sidebar[data-mode="docked"] > [role="separator"] {
+    .sidebar > [role="separator"] {
         display: none;
     }
 

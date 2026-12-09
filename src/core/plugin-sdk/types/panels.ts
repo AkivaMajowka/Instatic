@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Editor panels — left-sidebar panels registered by a plugin
+// Editor panels — workspace panels registered by a plugin
 // ---------------------------------------------------------------------------
 
 /**
@@ -20,8 +20,16 @@ export type PluginEditorPanelAccent =
   | 'coral'
 
 /**
- * Editor panel registered by a plugin via `editor.panels.register`. Mounts in
- * the left sidebar's panel slot when the user opens it from the rail.
+ * Where an editor panel sits in the Site editor workspace: one of the three
+ * zones (left sidebar, right sidebar, the bottom drawer) or floating over the
+ * canvas. Users can move any panel; this is only where it starts.
+ */
+export type PluginEditorPanelPlacement = 'left' | 'right' | 'bottom' | 'floating'
+
+/**
+ * Editor panel registered by a plugin via `editor.panels.register`. Opens
+ * from the rail into its zone (`placement`, the left sidebar by default);
+ * panels in one zone stack, and the user can move or switch off any panel.
  *
  *   • `id` MUST start with `<pluginId>.` — namespace-locked at registration
  *   • `iconName` is one of the icon files in the `pixel-art-icons` package
@@ -41,7 +49,26 @@ export interface PluginEditorPanel {
   accent?: PluginEditorPanelAccent
   /** Optional keyboard shortcut hint shown in the rail tooltip. */
   shortcutLabel?: string
+  /** Zone the panel opens in until the user moves it. Default `'left'`. */
+  placement?: PluginEditorPanelPlacement
+  /**
+   * `'selection'` shows the panel only while an element is selected — for
+   * panels about the selection (code views, inspectors), so selecting opens
+   * them and deselecting puts them away. Default `'always'`.
+   */
+  showWhen?: 'always' | 'selection'
+  /** Open the panel without a rail click until the user closes it. Default `false`. */
+  defaultOpen?: boolean
   component: import('react').ComponentType<{
+    panel: { id: string; pluginId: string; label: string }
+  }>
+  /**
+   * Optional compact controls rendered in the panel header, right after the
+   * title (e.g. the selected element's class chips). One slim row: keep it
+   * short — it scrolls sideways when the panel is narrow. Shares the body's
+   * plugin context; share state between the two through your own store.
+   */
+  headerComponent?: import('react').ComponentType<{
     panel: { id: string; pluginId: string; label: string }
   }>
 }

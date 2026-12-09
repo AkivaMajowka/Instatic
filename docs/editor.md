@@ -397,7 +397,7 @@ Selectors are pure reads. Mutations go through actions (`useEditorStore.getState
 `CanvasRoot` switches between two rendering surfaces based on `canvasView`:
 
 - **Design mode** (`canvasView === 'design'`): `CanvasRoot` → `CanvasTransformLayer` → `BreakpointFrame` → `IframeFrameSurface` → `NodeRenderer`. Each breakpoint gets its own iframe rendered side-by-side inside the pan/zoom transform layer. The author sees all breakpoints at once and can zoom in/out. On phones the initial frame fits the available canvas width up to 100%. The default viewport is Mobile on phones and Desktop elsewhere, and a saved viewport choice takes precedence. Larger screens open at 50% (`INITIAL_ZOOM`). Resetting with Cmd/Ctrl+0 or the toolbar percentage button zooms to 100% (`RESET_ZOOM`) around the visible canvas center, preserving the current work area.
-- **Live mode** (`canvasView === 'live'`): `CanvasRoot` → `CanvasLiveSurface` → `IframeFrameSurface` → `NodeRenderer`. A single real-size frame at 100% width (optionally clamped to a selected breakpoint's width) scrolls normally. The toolbar zoom controls pin to 100% and disable with the reason in their tooltip ("Live mode always shows 100% zoom.") — the stored design-canvas zoom is preserved for the return to design mode. Resizable with side handles. Because the live frame is flush with the top of the canvas surface, both chrome controls — `CanvasNotch` (top-center) and `CanvasModeToggle` (top-left) — render in **peek** mode: they park above the top edge and roll down on hover/`:focus-within`, so they do not overlay the page's own header. In design mode they are always pinned.
+- **Live mode** (`canvasView === 'live'`): `CanvasRoot` → `CanvasLiveSurface` → `IframeFrameSurface` → `NodeRenderer`. A single real-size frame at 100% width (optionally clamped to a selected breakpoint's width) scrolls normally. The toolbar zoom controls pin to 100% and disable with the reason in their tooltip ("Live mode always shows 100% zoom.") — the stored design-canvas zoom is preserved for the return to design mode. Resizable with side handles, which sit outside the page viewport — the width badge is exactly the iframe's viewport width, the width `@media` evaluates. Double-clicking a handle fills the widest space available. Because the live frame is flush with the top of the canvas surface, both chrome controls — `CanvasNotch` (top-center) and `CanvasModeToggle` (top-left) — render in **peek** mode: they park above the top edge and roll down on hover/`:focus-within`, so they do not overlay the page's own header. In design mode they are always pinned.
 
 The editable Site canvas owns the document-level undo and redo shortcuts. Hiding the toolbar in a docked plugin keeps those shortcuts active. Text inputs and inline editing retain their own undo history.
 
@@ -467,8 +467,8 @@ Why this matters: selection rings and the floating selection toolbar are portale
 | Canvas (CanvasRoot, isolation root)   | 0       | `canvas/CanvasRoot.module.css` |
 | Toolbar (main bar)                    | 30      | `toolbar/Toolbar.module.css` |
 | PanelRail                             | 55      | `sidebars/PanelRail/PanelRail.module.css` |
-| Docked left-panel host, RightSidebar  | 85      | `sidebars/{Left,Right}Sidebar/` |
-| PropertiesPanel, AgentPanel, undocked left-panel host, shared floating windows | 90 | `panels/`, `sidebars/LeftSidebar/`, `shared/FloatingWindow/` |
+| Left zone slot, RightSidebar          | 85      | `sidebars/{Left,Right}Sidebar/` |
+| PropertiesPanel, AgentPanel, floating workspace panels, shared floating windows | 90 | `panels/`, `workspace/`, `shared/FloatingWindow/` |
 | CodeEditorPanel (floats over sidebars)| 95      | `code-editor/CodeEditorPanel.module.css` |
 | Toolbar popovers / dropdowns          | 201     | `toolbar/Toolbar.module.css` |
 | PreviewOverlay                        | 400–401 | `preview/PreviewOverlay.module.css` |
@@ -533,7 +533,7 @@ Canvas-internal values are not CSS tokens — they are raw integers intentionall
 
 ### Panel rail
 
-42px-wide vertical strip on the far left. A short divider separates installed plugin panels from the built-in panels when both groups are present. Primary navigation panels sit in the top group; global workspace actions such as the AI assistant are pinned to the bottom group. Each button gets an automatic rail tint from its full panel identity, with repeats avoided inside the visible rail group, and opens a panel in the left sidebar. Implementation: `src/admin/pages/site/sidebars/PanelRail/PanelRail.module.css`.
+42px-wide vertical strip on the far left. A short divider separates installed plugin panels from the built-in panels when both groups are present. Primary navigation panels sit in the top group; global workspace actions such as the AI assistant are pinned to the bottom group. Each button gets an automatic rail tint from its full panel identity, with repeats avoided inside the visible rail group, and opens or closes its panel in whichever zone it sits (see [Workspace zones](#workspace-zones)). The bottom group also holds the **Panel Manager** button. Panels switched off there leave the rail. Implementation: `src/admin/pages/site/sidebars/PanelRail/PanelRail.module.css`.
 
 In portrait viewports up to 760px wide, the Site, Content, Data and Media workspaces place the docked rail panel below the canvas. Closing it gives the canvas the full workspace height. Returning to a wider viewport restores the saved sidebar width.
 
@@ -541,9 +541,95 @@ The Explorer’s **Site** tab opens with the site name and its **Global head set
 
 The primary rail group is, in order: **Explorer** (`database-solid` icon, `gold` accent — carried over from the standalone Layers rail button it replaced), **Framework**, **Selectors**, **Dependencies**. The AI assistant lives alone in the bottom global group. Read-only callers (Viewer / Client) see only the Explorer rail button — the structural Framework / Selectors / Dependencies panels and the agent are dropped from both the rail and their panel mounts.
 
-### Left sidebar
+### Workspace zones
 
-Opens the rail-selected panel:
+`src/admin/pages/site/workspace/`. Every Site editor panel — the built-in tools
+(Explorer, Framework, Selectors, Dependencies, AI Assistant), Properties, and
+each plugin panel — has a **placement**: one of three zones, or floating.
+
+| Zone | Host | Layout |
+|---|---|---|
+| `left` | `LeftSidebar` (beside the rail) | stacked top to bottom |
+| `right` | `RightSidebar` | stacked top to bottom (Properties sits here by default) |
+| `bottom` | `BottomZone` (the drawer under the canvas, inside `canvasStage`) | side by side |
+| `floating` | `FloatingWorkspacePanels` | one draggable, resizable window per panel |
+
+A zone shows **all** of its visible panels at once, sharing its space equally,
+and takes no space while it has nothing to show. A panel is visible when it is
+available to the user (permissions), enabled (Panel Manager), open (rail
+toggle, or `propertiesPanel.collapsed` for Properties), and in context:
+Properties and plugin panels registered with `showWhen: 'selection'` need a
+selection. So selecting an element opens the zones of its selection panels
+(Properties on the right; a code plugin's HTML/CSS/JS drawer at the bottom)
+and deselecting closes them. Opening a panel never closes another one.
+
+Moving panels:
+
+- The grip at the start of each panel header (`PanelMoveControl`) drags the
+  panel to another zone or another spot in its zone (`panelDrag.ts`, plain
+  pointer events so it never reaches the Site Explorer's dnd-kit context).
+  While a drag is live every zone the panel may use opens as a drop target,
+  an empty one as a "Drop panel here" placeholder, and a marker shows where
+  it will land. Escape cancels.
+- Clicking the grip (or Enter) opens the placement menu: Left sidebar, Right
+  sidebar, Bottom drawer, Floating. Properties offers Right sidebar and
+  Floating only.
+
+The **Panel Manager** (rail, bottom group) switches panels on and off. A panel
+switched off is gone everywhere, rail included; switching Properties off means
+selecting never opens it.
+
+State lives in `workspaceSlice` (`panelPlacements`, `panelOrder`,
+`disabledPanels`, `pluginPanelOpen`, `bottomZoneHeight`); the model is pure
+functions in `workspaceModel.ts` and visibility in `workspacePanels.ts`.
+Properties keeps its placement in `propertiesPanelMode` (`docked` = right).
+Everything persists with the site layout (`siteEditorLayoutPersistence`).
+
+Panels sharing a zone are resized against each other with the hairline
+handle between them (`PaneHandle`): drag it, use the arrow keys (24px), or
+double-click to share the space equally again. Each panel's share is a flex
+weight in `panelSizes` (absent = 1); a panel never shrinks below 120px.
+
+**Open on hover.** Any zone can be set to open on hover — from a panel's
+grip menu ("Open on hover") or the Panel Manager. Such a zone takes no space:
+a thin strip along its edge slides it in over the canvas (180ms ease-out),
+and it slides away the moment the pointer leaves it (120ms ease-in). Only an
+open popup menu of its own (a trigger with `aria-haspopup` +
+`aria-expanded="true"` — tree rows' `aria-expanded` doesn't count) or a panel
+drag holds it; it goes as soon as that ends. Clicking into the canvas puts it
+away, and a rail click brings an open panel's hidden zone into view
+(`useHoverZone`). Spotlight's panel commands go through the same
+`revealPanel` (`workspace/revealPanel.ts`), which also switches a panel the
+user turned off back on for an explicit command. A zone left with nothing to
+show drops its reveal, so it never slides in by itself later. A plugin can do
+the same with `api.editor.panels.reveal(id)` (`usePanelRevealRequests`; a
+panel the user switched off stays off): the zone slides in and stays until the pointer
+has been in it and left, or the canvas is clicked — so after "add class" the
+CSS editor stays open while you type. While a zone opens on hover, the canvas
+stage keeps a `--space-xs` gutter on that side (`data-hover-left/right/bottom`)
+for the reveal strip, so the live frame's resize handles never sit under it.
+Persisted per zone in `hoverZones`; `revealedZone` is transient.
+
+**Resize handles end a drag that lost its release.** The live frame handles,
+the drawer grip, the sidebar edges and the pane handles all end a drag on
+`lostpointercapture`, or on a pointer move with no button pressed — keeping
+the last dragged size — so a hover can never resize anything.
+
+Panels in a zone use the compact header (`PanelHeader density="compact"`): a
+24px row with the grip, a small uppercase label and the panel's actions, so
+stacked and side-by-side panels spend their space on content. Floating panels
+keep the full header. A header can carry a `titleAccessory` right after the
+label — one row that scrolls sideways, never wraps (plugin panels fill it with
+`headerComponent`, e.g. the CSS panel's class chips).
+
+The drawer never overlaps the canvas: it takes height from it, so a live
+frame's viewport (and its media queries) shrink with it. A gap above the
+drawer holds its resize grip (a centred pill) and the canvas becomes a card
+with rounded bottom corners. Drag the grip, or use ↑/↓ (16px), Home and End.
+During a drag only `--bottom-zone-height` changes; `bottomZoneHeight`
+(160–720px) is set on release.
+
+### The built-in panels
 
 - `ExplorerPanel` — the consolidated navigation panel. One `<Panel>` shell hosting a top `SegmentedControl` with **Layers / Site / Code / Media** tabs (default **Layers**). Each tab renders the corresponding panel in its headerless `tab` variant — the ExplorerPanel shell owns the chrome (header + tabs + close):
   - **Layers** → `DomPanel` (layer tree of the current page). The search row has an **Insert module** button beside it that opens the shared `ModuleInserterDialog` via `useInsertInserterItem` — same command surface and selection-relative target resolution as the canvas `+` and toolbar `+ Add`. On phones, Layers shows and searches literal block text. Select a layer and tap **Move** to choose a sibling and place it before or after that sibling. A successful move closes Explorer and reveals the selected layer on the canvas. Undo restores its previous position.
@@ -557,32 +643,18 @@ Opens the rail-selected panel:
 - `PluginEditorPanel` — plugin-provided editor panels
 - `AgentPanel` — AI assistant
 
-Every built-in left-rail panel, including AI, can be undocked independently;
-the active plugin panel follows the same host contract. An undocked panel stays open as its own draggable canvas window
-while another rail item can open normally in the left sidebar. Its rail icon is
-muted while detached, and the panel header can dock it back into the sidebar.
-The shared `PanelModeButton` uses a picture-in-picture icon for **Undock to canvas**.
 Each floating window has its own keyboard-accessible bottom-right resize handle
-(arrow keys resize by 10px; Shift+arrow by 40px). Built-in panel modes, open
-state, positions, and dimensions are persisted through
-`siteEditorLayoutPersistence` / `workspaceLayoutStorage`.
+(arrow keys resize by 10px; Shift+arrow by 40px). Window positions and sizes
+persist per panel through `workspaceLayoutStorage`.
 
 The outer left-sidebar layout shell intentionally has no `z-index`, so it does
-not trap floating descendants in a sidebar stacking context. Its docked panel
-slot owns layer 85; individually undocked panel hosts participate directly in
-the shared floating tier at 90. The AI Assistant is docked by default and uses
-the same per-panel contract as Explorer, Framework, Selectors, and Dependencies.
-Properties follows the equivalent independent floating-window interaction
-contract on the right.
+not trap floating descendants in a sidebar stacking context. Its zone slot owns
+layer 85; floating panels participate directly in the shared floating tier at
+90.
 
 ### Right sidebar (`RightSidebar`)
 
-`src/admin/pages/site/sidebars/RightSidebar/RightSidebar.tsx`. Accepts a `mode` prop (`'site' | 'hidden'`):
-
-- `'site'` — expands when a node or class is selected AND the panel is docked AND not collapsed. Determined by `selectRightSidebarExpanded` (`src/admin/pages/site/store/store.ts`).
-- `'hidden'` — always collapsed (site viewer; no `pages.draft.save` capability).
-
-`isExpanded` is derived from synchronous editor store state only — never from async prop availability. This means the sidebar lands at its final width on the very first render with no transition.
+`src/admin/pages/site/sidebars/RightSidebar/RightSidebar.tsx`. The right zone: it expands while one of its panels is showing — by default Properties, which shows when a node or class is selected and the panel isn't collapsed (and only for users who can save the site). Other panels moved to the right stack with it. Expansion is derived from synchronous editor store state only, so the sidebar lands at its final width on the very first render with no transition.
 
 Property controls are driven by the selected node's module schema (`src/core/module-engine/`).
 

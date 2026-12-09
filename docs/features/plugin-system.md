@@ -507,6 +507,42 @@ Editor surfaces are permission-split:
 | `api.editor.fragments.insert`, `.plan`, `.watchPreviewStyles`, `.applyTheme`, `.planTheme` | `editor.fragments` |
 | `api.cms.storage.collection(...)` from browser plugin code | `cms.storage` |
 
+#### Editor panels and the workspace zones (`editor.panels`)
+
+A panel registered with `api.editor.panels.register` opens from the rail into
+a workspace zone of the Site editor: the left sidebar, the right sidebar, the
+bottom drawer under the canvas, or a floating window. Panels in one zone show
+together (stacked in the sidebars, side by side in the drawer); the user can
+drag a panel's header grip to another zone, pick a placement from the grip's
+menu, or switch the panel off in the Panel Manager. Three optional fields set
+how a panel starts:
+
+| Field | Default | Meaning |
+|---|---|---|
+| `placement` | `'left'` | `'left'`, `'right'`, `'bottom'` or `'floating'` — where it opens until the user moves it |
+| `showWhen` | `'always'` | `'selection'` shows the panel only while an element is selected, so selecting opens its zone and deselecting closes it |
+| `defaultOpen` | `false` | open without a rail click until the user closes it |
+| `headerComponent` | — | slim controls rendered in the panel header right after the title (one row, scrolls sideways when narrow); shares the body's plugin context — share state through your own store |
+
+An unknown `placement` or `showWhen` throws, both in `definePluginPanel` and
+when the panel is registered (`invalidPluginPanelOptions`), so a panel never
+silently lands in no zone.
+
+A code-first plugin registers its HTML, CSS and JS views as three panels with
+`placement: 'bottom', showWhen: 'selection', defaultOpen: true`: selecting an
+element opens the drawer with all three side by side.
+
+`api.editor.panels.placements` lists the placements the running editor
+supports. Feature-detect with it — an older editor without zones omits it (or
+lists only `'left'` and `'floating'`), and a plugin can register one combined
+panel there instead.
+
+`api.editor.panels.reveal(panelId)` opens one of the plugin's own panels (the
+id must start with the plugin id) and, when its zone opens on hover, slides
+that zone in until the user has moved through it and away — use it after an
+action that leads straight into the panel, such as adding a class before
+writing its CSS. Feature-detect it (`'reveal' in api.editor.panels`).
+
 #### Inserting site fragments and applying themes (`editor.fragments`)
 
 A Site command can set `showInSiteDock: true` to run directly from the dock. The dock accepts commands that take no arguments and are safe to run directly. An overlay with `showInLiveMode: true` can call `api.editor.canvas.requestLivePreview()` to display the current page. Invoke the returned release function on cleanup to restore the editor view.
@@ -1456,7 +1492,7 @@ Risk levels:
 | `editor.store.write`        | Editor               | High      | Mutate editor store state through a host transaction                    |
 | `editor.fragments`          | Editor               | High      | Insert site fragments into the open document (may add classes, tokens, components, media and data tables) and apply themes (replace the site's design variables) |
 | `editor.canvas`             | Editor               | High      | Register canvas overlay React components                                |
-| `editor.panels`             | Editor               | Medium    | Register left-sidebar panels. Use `definePluginPanel({ id, label, iconName, accent? })` from the SDK — `accent` pins a specific rail tint; omit it to let the host derive one automatically from the panel identity. |
+| `editor.panels`             | Editor               | Medium    | Register editor panels in the Site editor's workspace zones (left or right sidebar, bottom drawer, floating; see "Editor panels and the workspace zones"). Use `definePluginPanel({ id, label, iconName, accent?, placement?, showWhen?, defaultOpen?, headerComponent? })` from the SDK — `accent` pins a specific rail tint; omit it to let the host derive one automatically from the panel identity. |
 | `modules.register`          | Editor / manifest    | High      | Ship new modules to the canvas module library                           |
 | `loops.register`            | Editor / server / manifest | Medium | Register custom `base.loop` sources                                  |
 | `visualComponents.register` | Admin / manifest     | Medium    | Ship VCs / page templates / class / layout packs (via `pack/site.json`) |

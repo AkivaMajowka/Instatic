@@ -35,9 +35,8 @@ interface ExplorerPanelProps extends DockablePanelProps {
 
 export function ExplorerPanel({
   editable = true,
-  mode,
   dragHandleProps,
-  onToggleMode,
+  dock,
 }: ExplorerPanelProps) {
   const tab = useEditorStore((s) => s.explorerPanelTab)
   const setTab = useEditorStore((s) => s.setExplorerPanelTab)
@@ -49,10 +48,8 @@ export function ExplorerPanel({
       title="Explorer"
       testId="explorer-panel"
       onClose={() => setOpen(false)}
-      mode={mode}
       dragHandleProps={dragHandleProps}
-      onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dock={dock}
       body="bare"
     >
       <div className={styles.tabsRow}>

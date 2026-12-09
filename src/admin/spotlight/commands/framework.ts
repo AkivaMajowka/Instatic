@@ -20,10 +20,12 @@ type FrameworkPanelTab = 'home' | 'colors' | 'typography' | 'spacing'
 
 /** Open the Framework panel and switch it to the given tab. */
 async function openFrameworkTab(tab: FrameworkPanelTab): Promise<void> {
-  const { useEditorStore } = await import('@site/store/store')
-  const state = useEditorStore.getState()
-  state.setLeftSidebarPanel('framework')
-  state.setFrameworkPanelTab(tab)
+  const [{ useEditorStore }, { revealPanel }] = await Promise.all([
+    import('@site/store/store'),
+    import('@site/workspace/revealPanel'),
+  ])
+  revealPanel('framework', { enable: true })
+  useEditorStore.getState().setFrameworkPanelTab(tab)
 }
 
 export function getFrameworkCommands(): Command[] {
@@ -116,10 +118,12 @@ export function getFrameworkCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          const state = useEditorStore.getState()
-          state.setLeftSidebarPanel('framework')
-          state.setFrameworkManagerOpen(true)
+          const [{ useEditorStore }, { revealPanel }] = await Promise.all([
+            import('@site/store/store'),
+            import('@site/workspace/revealPanel'),
+          ])
+          revealPanel('framework', { enable: true })
+          useEditorStore.getState().setFrameworkManagerOpen(true)
         } catch (err) {
           console.error('[spotlight] manageFramework failed:', err)
         }

@@ -8,6 +8,7 @@ import { createSiteSlice } from './slices/siteSlice'
 import { createSelectionSlice } from './slices/selectionSlice'
 import { createCanvasSlice } from './slices/canvasSlice'
 import { createUiSlice } from './slices/uiSlice'
+import { createWorkspaceSlice } from './slices/workspaceSlice'
 import { createStyleRuleSlice } from './slices/styleRuleSlice'
 import { createFilesSlice } from './slices/filesSlice'
 import { createVisualComponentsSlice } from './slices/visualComponentsSlice'
@@ -32,6 +33,7 @@ import { restoreStoredSiteEditorLayout } from '@site/layout/siteEditorLayoutPers
  *   - selectionSlice:      selectedNodeId, hoveredNodeId
  *   - canvasSlice:         zoom, pan, activeBreakpointId, canvasMode (Constraint #317)
  *   - uiSlice:             panel visibility, insert picker
+ *   - workspaceSlice:      panel placements, order, Panel Manager switches, plugin panels
  *   - styleRuleSlice:      style-rule (class + ambient) CRUD + node↔class assignment
  *   - filesSlice:          SiteFile CRUD (Contribution #595 / Task #429)
  *   - visualComponentsSlice: VisualComponent CRUD (Contribution #619 / Task #436)
@@ -67,6 +69,7 @@ export const useEditorStore = create<EditorStore>()(
         ...createSelectionSlice(...args),
         ...createCanvasSlice(...args),
         ...createUiSlice(...args),
+        ...createWorkspaceSlice(...args),
         ...createStyleRuleSlice(...args),
         ...createFilesSlice(...args),
         ...createVisualComponentsSlice(...args),
@@ -197,14 +200,16 @@ export const selectActivePage = (s: EditorStore): Page | null => {
 
 export const selectPropertiesPanelVisible = (s: EditorStore) =>
   !s.propertiesPanel.collapsed &&
+  // Switched off in the Panel Manager: never shown.
+  !s.disabledPanels.includes('properties') &&
   Boolean(
     s.selectedNodeId ||
       s.selectedSelectorClassId ||
       s.selectedSelectorClassIds.length > 0,
   )
 
-/** Select whether the docked right sidebar is currently taking layout space. */
-export const selectRightSidebarExpanded = (s: EditorStore) =>
+/** Select whether Properties is showing docked in the right sidebar. */
+export const selectDockedPropertiesVisible = (s: EditorStore) =>
   s.propertiesPanelMode === 'docked' && selectPropertiesPanelVisible(s)
 
 // ---------------------------------------------------------------------------

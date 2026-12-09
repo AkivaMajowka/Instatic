@@ -1,0 +1,18 @@
+.grip {
+  color: var(--text-subtle);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip:hover {
+  color: var(--text);
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.check {
+  display: inline-flex;
+  width: 12px;
+}

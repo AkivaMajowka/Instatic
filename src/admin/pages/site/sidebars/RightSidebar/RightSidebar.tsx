@@ -1,23 +1,30 @@
+/**
+ * RightSidebar — the workspace's right zone. Properties sits here by default
+ * (and on phones always), and any other panel can be stacked with it. The
+ * sidebar takes space only while one of its panels is showing — for
+ * Properties, while something is selected.
+ */
 import { useRef, type CSSProperties } from 'react'
 import { useEditorStore } from '@site/store/store'
-import { PropertiesPanel } from '@site/panels/PropertiesPanel'
 import { SidebarResizeHandle } from '@admin/shared/SidebarResizeHandle'
+import { WorkspaceZone, useHoverZone, useZoneOpen } from '@site/workspace'
 import styles from './RightSidebar.module.css'
 
-interface RightSidebarProps {
-  docked: boolean
-  expanded: boolean
-}
-
-export function RightSidebar({ docked, expanded }: RightSidebarProps) {
+export function RightSidebar() {
   const sidebarRef = useRef<HTMLElement | null>(null)
-  const propertiesPanel = useEditorStore((s) => s.propertiesPanel)
+  const width = useEditorStore((s) => s.propertiesPanel.width)
   const setPropertiesPanel = useEditorStore((s) => s.setPropertiesPanel)
-  const panelWidth = expanded ? propertiesPanel.width : 0
+  const slotRef = useRef<HTMLDivElement | null>(null)
+  const zoneOpen = useZoneOpen('right')
+  const hover = useHoverZone('right', slotRef)
+  // Open on hover: the zone takes no space and slides in over the canvas.
+  const hoverMode = zoneOpen && hover.onHover
+  const expanded = zoneOpen && !hover.onHover
+  const slotShown = expanded || (hoverMode && hover.revealed)
 
   const style = {
-    '--right-sidebar-panel-width': `${panelWidth}px`,
-    '--right-sidebar-panel-layout-width': `${propertiesPanel.width}px`,
+    '--right-sidebar-panel-width': `${expanded ? width : 0}px`,
+    '--right-sidebar-panel-layout-width': `${width}px`,
   } as CSSProperties
 
   return (
@@ -26,30 +33,35 @@ export function RightSidebar({ docked, expanded }: RightSidebarProps) {
       className={styles.sidebar}
       data-testid="right-sidebar"
       data-expanded={expanded ? 'true' : 'false'}
-      data-mode={docked ? 'docked' : 'floating'}
+      data-hover={hoverMode ? 'true' : undefined}
       style={style}
     >
       {expanded && (
         <SidebarResizeHandle
           side="right"
-          width={propertiesPanel.width}
+          width={width}
           targetRef={sidebarRef}
           cssVariable="--right-sidebar-panel-width"
           layoutCssVariable="--right-sidebar-panel-layout-width"
           ariaLabel="Resize right sidebar"
-          onResize={(width) => setPropertiesPanel({ width })}
+          onResize={(next) => setPropertiesPanel({ width: next })}
         />
       )}
 
-      {docked && (
-        <div
-          className={styles.panelSlot}
-          data-testid="right-sidebar-panel-slot"
-          inert={expanded ? undefined : true}
-        >
-          <PropertiesPanel variant="docked" />
-        </div>
+      {hoverMode && !hover.revealed && (
+        <div className={styles.hoverEdge} data-testid="right-zone-hover-edge" aria-hidden="true" {...hover.edgeProps} />
       )}
+
+      <div
+        ref={slotRef}
+        className={styles.panelSlot}
+        data-testid="right-sidebar-panel-slot"
+        data-revealed={hoverMode ? String(hover.revealed) : undefined}
+        inert={slotShown ? undefined : true}
+        {...hover.zoneProps}
+      >
+        <WorkspaceZone zone="right" />
+      </div>
     </aside>
   )
 }

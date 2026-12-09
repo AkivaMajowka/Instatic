@@ -21,6 +21,7 @@
 .frame {
     position: relative;
     --live-width: 100%;
+    --live-handle-width: 8px;
     display: flex;
     align-items: stretch;
     width: var(--live-width);
@@ -40,7 +41,7 @@
 
 /* Side resize handle — slim vertical strip flush with the frame edge. */
 .resizeHandle {
-    flex: 0 0 8px;
+    flex: 0 0 var(--live-handle-width);
     align-self: stretch;
     display: flex;
     align-items: center;

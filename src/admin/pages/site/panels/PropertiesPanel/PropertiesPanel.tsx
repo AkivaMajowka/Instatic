@@ -43,7 +43,9 @@ import { MultiSelectionHeader } from './MultiSelectionInspector'
 import { MultiSelectorHeader } from './MultiSelectorInspector'
 import { type ClassPickerHandle } from './ClassPicker'
 import { useEditorStore } from '@site/store/store'
-import { PanelHeader, PanelModeButton } from '@admin/shared/PanelHeader'
+import { PanelHeader, PanelMoveControl, type PanelDock } from '@admin/shared/PanelHeader'
+import { startPanelGripPress } from '@site/workspace/panelDrag'
+import { useDockHoverOption } from '@site/workspace/useHoverZone'
 import {
   PanelResizeHandle,
   useDraggablePanel,
@@ -71,7 +73,19 @@ function handlePropertiesPanelKeyDown(e: React.KeyboardEvent) {
 // PropertiesPanel
 // ---------------------------------------------------------------------------
 
+const PROPERTIES_PLACEMENTS = ['right', 'floating'] as const
+
 export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) {
+  const movePanel = useEditorStore((s) => s.movePanel)
+  const hoverOption = useDockHoverOption(variant === 'docked' ? 'right' : 'floating')
+  const dock: PanelDock = {
+    ...hoverOption,
+    placement: variant === 'docked' ? 'right' : 'floating',
+    placements: PROPERTIES_PLACEMENTS,
+    onMove: (placement) => movePanel('properties', placement),
+    // The inspector reorders within the right sidebar; it doesn't leave it by drag.
+    onGripPointerDown: (event) => startPanelGripPress(event, { id: 'properties', label: 'Properties', placements: ['right'] }),
+  }
   // ─── Auto-open when a node is selected (Guideline #358 / Architect #504) ──
   usePropertiesPanelAutoOpen()
 
@@ -200,17 +214,9 @@ export function PropertiesPanel({ variant = 'floating' }: PropertiesPanelProps) 
         onClose={closePanel}
         closeLabel={phone ? 'Back to canvas' : undefined}
         dragHandleProps={variant === 'floating' ? headerDragProps : undefined}
-      >
-        {!phone && (
-          <PanelModeButton
-            mode={variant}
-            panelLabel="Properties"
-            dockLocation="right sidebar"
-            dockSide="right"
-            onToggle={() => data.setPropertiesPanelMode(variant === 'docked' ? 'floating' : 'docked')}
-          />
-        )}
-      </PanelHeader>
+        leading={!phone && <PanelMoveControl panelLabel="Properties" dock={dock} />}
+        density={variant === 'docked' && !phone ? 'compact' : 'default'}
+      />
 
       {/* ─── Properties content (independent panel — Guideline #410) ─────── */}
       <div

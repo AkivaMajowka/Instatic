@@ -236,6 +236,10 @@ type SyntheticMouseEvent = {
 }
 type SyntheticKeyboardEvent = SyntheticMouseEvent & {
   key: string
+  metaKey: boolean
+  ctrlKey: boolean
+  altKey: boolean
+  shiftKey: boolean
 }
 type SyntheticFocusEvent = SyntheticMouseEvent
 

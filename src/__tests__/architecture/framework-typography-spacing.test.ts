@@ -131,8 +131,8 @@ describe('architecture — panel rail', () => {
   })
 })
 
-describe('architecture — left sidebar', () => {
-  const layoutSource = readSource('admin/pages/site/sidebars/LeftSidebar/LeftSidebar.tsx')
+describe('architecture — workspace panels', () => {
+  const layoutSource = readSource('admin/pages/site/workspace/WorkspacePanelView.tsx')
 
   it('mounts the consolidated FrameworkPanel', () => {
     expect(layoutSource).toMatch(/<FrameworkPanel\b/)

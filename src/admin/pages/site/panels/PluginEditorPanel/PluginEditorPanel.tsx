@@ -41,9 +41,8 @@ export function PluginEditorPanel(props: PluginEditorPanelProps) {
 
 function PluginEditorPanelContent({
   panelId,
-  mode,
   dragHandleProps,
-  onToggleMode,
+  dock,
 }: PluginEditorPanelProps) {
   // Subscribe to the runtime so the panel re-renders if the plugin is
   // re-activated (e.g. after a hot reload from `instatic-plugin dev`).
@@ -53,13 +52,13 @@ function PluginEditorPanelContent({
     return unsubscribe
   }, [])
   void tick
-  const setActivePluginPanel = useEditorStore((s) => s.setActivePluginPanel)
+  const setPluginPanelOpen = useEditorStore((s) => s.setPluginPanelOpen)
 
   const panel = pluginRuntime.getPanel(panelId)
   const manifest = pluginRuntime.getPanelManifest(panelId)
 
   const handleClose = () => {
-    setActivePluginPanel(null)
+    setPluginPanelOpen(panelId, false)
   }
 
   if (!panel || !manifest) {
@@ -69,10 +68,8 @@ function PluginEditorPanelContent({
         title="Plugin panel"
         testId={`panel-plugin-${panelId}`}
         onClose={handleClose}
-        mode={mode}
         dragHandleProps={dragHandleProps}
-        onToggleMode={onToggleMode}
-        dockLocation="left sidebar"
+        dock={dock}
       >
         <div className={styles.unavailable}>
           Panel <code>{panelId}</code> is not currently registered.
@@ -82,7 +79,19 @@ function PluginEditorPanelContent({
   }
 
   const PanelComponent = panel.component
+  const HeaderComponent = panel.headerComponent
   const settings = pluginRuntime.getPluginSettings(panel.pluginId)
+  const subtree = (Component: import('@core/plugin-sdk').PluginEditorPanelComponent) => (
+    <PluginPanelSubtree
+      panelId={panel.id}
+      pluginId={panel.pluginId}
+      pluginVersion={manifest.version}
+      grantedPermissions={manifest.grantedPermissions ?? []}
+      label={panel.label}
+      settings={settings}
+      PanelComponent={Component}
+    />
+  )
 
   return (
     <Panel
@@ -90,20 +99,15 @@ function PluginEditorPanelContent({
       title={panel.label}
       testId={`panel-plugin-${panel.id}`}
       onClose={handleClose}
-      mode={mode}
       dragHandleProps={dragHandleProps}
-      onToggleMode={onToggleMode}
-      dockLocation="left sidebar"
+      dock={dock}
+      titleAccessory={HeaderComponent && (
+        <ErrorBoundary location="plugin-editor-panel-header" resetKeys={[panel.id]}>
+          {subtree(HeaderComponent)}
+        </ErrorBoundary>
+      )}
     >
-      <PluginPanelSubtree
-        panelId={panel.id}
-        pluginId={panel.pluginId}
-        pluginVersion={manifest.version}
-        grantedPermissions={manifest.grantedPermissions ?? []}
-        label={panel.label}
-        settings={settings}
-        PanelComponent={PanelComponent}
-      />
+      {subtree(PanelComponent)}
     </Panel>
   )
 }

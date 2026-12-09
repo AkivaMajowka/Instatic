@@ -27,10 +27,10 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          useEditorStore.getState().toggleLeftSidebarPanel('explorer')
+          const { toggleToolPanelInView } = await import('@site/workspace/revealPanel')
+          toggleToolPanelInView('explorer')
         } catch (err) {
-          console.error('[spotlight] toggleLeftSidebarPanel explorer failed:', err)
+          console.error('[spotlight] toggle explorer panel failed:', err)
         }
       },
     },
@@ -48,10 +48,12 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          const store = useEditorStore.getState()
-          store.setExplorerPanelTab('layers')
-          store.setExplorerPanelOpen(true)
+          const [{ useEditorStore }, { revealPanel }] = await Promise.all([
+            import('@site/store/store'),
+            import('@site/workspace/revealPanel'),
+          ])
+          useEditorStore.getState().setExplorerPanelTab('layers')
+          revealPanel('explorer', { enable: true })
         } catch (err) {
           console.error('[spotlight] show layers failed:', err)
         }
@@ -71,10 +73,12 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          const store = useEditorStore.getState()
-          store.setExplorerPanelTab('site')
-          store.setExplorerPanelOpen(true)
+          const [{ useEditorStore }, { revealPanel }] = await Promise.all([
+            import('@site/store/store'),
+            import('@site/workspace/revealPanel'),
+          ])
+          useEditorStore.getState().setExplorerPanelTab('site')
+          revealPanel('explorer', { enable: true })
         } catch (err) {
           console.error('[spotlight] show site failed:', err)
         }
@@ -94,10 +98,12 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          const store = useEditorStore.getState()
-          store.setExplorerPanelTab('code')
-          store.setExplorerPanelOpen(true)
+          const [{ useEditorStore }, { revealPanel }] = await Promise.all([
+            import('@site/store/store'),
+            import('@site/workspace/revealPanel'),
+          ])
+          useEditorStore.getState().setExplorerPanelTab('code')
+          revealPanel('explorer', { enable: true })
         } catch (err) {
           console.error('[spotlight] show code failed:', err)
         }
@@ -117,10 +123,10 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          useEditorStore.getState().toggleLeftSidebarPanel('selectors')
+          const { toggleToolPanelInView } = await import('@site/workspace/revealPanel')
+          toggleToolPanelInView('selectors')
         } catch (err) {
-          console.error('[spotlight] toggleLeftSidebarPanel selectors failed:', err)
+          console.error('[spotlight] toggle selectors panel failed:', err)
         }
       },
     },
@@ -138,10 +144,10 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          useEditorStore.getState().toggleLeftSidebarPanel('framework')
+          const { toggleToolPanelInView } = await import('@site/workspace/revealPanel')
+          toggleToolPanelInView('framework')
         } catch (err) {
-          console.error('[spotlight] toggleLeftSidebarPanel framework failed:', err)
+          console.error('[spotlight] toggle framework panel failed:', err)
         }
       },
     },
@@ -159,10 +165,12 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          const store = useEditorStore.getState()
-          store.setExplorerPanelTab('media')
-          store.setExplorerPanelOpen(true)
+          const [{ useEditorStore }, { revealPanel }] = await Promise.all([
+            import('@site/store/store'),
+            import('@site/workspace/revealPanel'),
+          ])
+          useEditorStore.getState().setExplorerPanelTab('media')
+          revealPanel('explorer', { enable: true })
         } catch (err) {
           console.error('[spotlight] show media failed:', err)
         }
@@ -182,10 +190,10 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          useEditorStore.getState().toggleLeftSidebarPanel('dependencies')
+          const { toggleToolPanelInView } = await import('@site/workspace/revealPanel')
+          toggleToolPanelInView('dependencies')
         } catch (err) {
-          console.error('[spotlight] toggleLeftSidebarPanel dependencies failed:', err)
+          console.error('[spotlight] toggle dependencies panel failed:', err)
         }
       },
     },
@@ -203,10 +211,10 @@ export function getPanelsCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          useEditorStore.getState().toggleLeftSidebarPanel('agent')
+          const { toggleToolPanelInView } = await import('@site/workspace/revealPanel')
+          toggleToolPanelInView('agent')
         } catch (err) {
-          console.error('[spotlight] toggleLeftSidebarPanel agent failed:', err)
+          console.error('[spotlight] toggle agent panel failed:', err)
         }
       },
     },

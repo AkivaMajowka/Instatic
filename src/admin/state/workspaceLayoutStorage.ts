@@ -3,6 +3,12 @@ import { safeParseJson } from '@core/utils/jsonValidate'
 
 export type PanelMode = 'docked' | 'floating'
 
+/** The Site editor's panel zones: the two sidebars and the bottom drawer. */
+export type PanelZone = 'left' | 'right' | 'bottom'
+
+/** Where an editor panel sits: in a zone, or floating over the canvas. */
+export type PanelPlacement = PanelZone | 'floating'
+
 /**
  * Per-workspace editor layout storage.
  *
@@ -47,7 +53,7 @@ export type FloatingPanelId =
   | 'dependencies'
   | 'codeeditor'
   | 'agent'
-  | 'plugin'
+  | `plugin:${string}`
   | 'agentImagePreview'
   | 'mediaUploadQueue'
   | 'mediaDetachedInspector'
@@ -93,10 +99,22 @@ export interface StoredWorkspaceLayout {
   codeEditorPanelOpen?: boolean
   /** Properties panel docked vs floating (site only). */
   propertiesPanelMode?: PanelMode
-  /** Placement of each built-in left-rail panel (site only). */
-  leftPanelModes?: Record<string, PanelMode>
-  /** Built-in left-rail panels that are open, including floating panels. */
-  openLeftPanels?: string[]
+  /** Built-in tool panels that are open (site only). */
+  openToolPanels?: string[]
+  /** Panel placement overrides by panel id (site only). */
+  panelPlacements?: Record<string, string>
+  /** Panel order after the user moved panels (site only). */
+  panelOrder?: string[]
+  /** Panels switched off in the Panel Manager (site only). */
+  disabledPanels?: string[]
+  /** Plugin panels the user opened or closed (site only). */
+  pluginPanelOpen?: Record<string, boolean>
+  /** Height of the bottom drawer, in pixels (site only). */
+  bottomZoneHeight?: number
+  /** Flex weight of panels sharing a zone (site only). */
+  panelSizes?: Record<string, number>
+  /** Zones that stay out of the way and open when their edge is hovered (site only). */
+  hoverZones?: string[]
 }
 
 interface StoredEditorLayout {
@@ -147,8 +165,14 @@ const StoredWorkspaceLayoutSchema = Type.Object(
     // Panel modes are string unions; keep them loose to avoid coupling this
     // persisted boundary to their exact membership.
     propertiesPanelMode: Type.Optional(Type.String()),
-    leftPanelModes: Type.Optional(Type.Record(Type.String(), Type.String())),
-    openLeftPanels: Type.Optional(Type.Array(Type.String())),
+    openToolPanels: Type.Optional(Type.Array(Type.String())),
+    panelPlacements: Type.Optional(Type.Record(Type.String(), Type.String())),
+    panelOrder: Type.Optional(Type.Array(Type.String())),
+    disabledPanels: Type.Optional(Type.Array(Type.String())),
+    pluginPanelOpen: Type.Optional(Type.Record(Type.String(), Type.Boolean())),
+    bottomZoneHeight: Type.Optional(Type.Number()),
+    panelSizes: Type.Optional(Type.Record(Type.String(), Type.Number())),
+    hoverZones: Type.Optional(Type.Array(Type.String())),
   },
   { additionalProperties: true },
 )

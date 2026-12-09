@@ -71,6 +71,13 @@ interface CanvasLiveSurfaceProps {
 /** Hard floor on the frame width so it can't be shrunk into nothing. */
 const LIVE_MIN_WIDTH = 240
 
+/**
+ * Width of each side resize handle. The handles sit OUTSIDE the page
+ * viewport, so the frame is the width plus both handles and the width the
+ * badge shows is exactly the iframe's viewport — what `@media` evaluates.
+ */
+const LIVE_HANDLE_WIDTH = 8
+
 /** One pixel of pointer travel changes the visible width by 2 (symmetric). */
 const SYMMETRIC_DRAG_FACTOR = 2
 
@@ -110,19 +117,24 @@ export function CanvasLiveSurface({
   }, [])
 
   const resizable = previewScale === undefined
-  const naturalWidth = computeNaturalWidth(activeBreakpoint, containerWidth)
-  const effectiveMaxWidth = naturalWidth ?? containerWidth ?? null
+  const handlesWidth = resizable ? 2 * LIVE_HANDLE_WIDTH : 0
+  const viewportRoom = containerWidth === null ? null : Math.max(0, containerWidth - handlesWidth)
+  const naturalWidth = computeNaturalWidth(activeBreakpoint, viewportRoom)
+  // Dragging (or double-clicking a handle) can widen the frame up to all the
+  // room there is, past the breakpoint's own width.
+  const effectiveMaxWidth = viewportRoom ?? naturalWidth ?? null
   const effectiveWidth =
     resizable && activeBreakpoint && widthOverride?.breakpointId === activeBreakpoint.id
-      ? widthOverride.width
+      ? Math.min(widthOverride.width, effectiveMaxWidth ?? widthOverride.width)
       : naturalWidth
 
   const layoutWidth = (!resizable && activeBreakpoint ? activeBreakpoint.width : effectiveWidth)
-  const scale = previewScale === 'fit' && layoutWidth && containerWidth
-    ? Math.min(1, containerWidth / layoutWidth)
+  const scale = previewScale === 'fit' && layoutWidth && viewportRoom
+    ? Math.min(1, viewportRoom / layoutWidth)
     : typeof previewScale === 'number' ? previewScale : 1
   const frameStyle = {
-    '--live-width': layoutWidth === null ? '100%' : layoutWidth * scale + 'px',
+    '--live-width': layoutWidth === null ? '100%' : layoutWidth * scale + handlesWidth + 'px',
+    '--live-handle-width': LIVE_HANDLE_WIDTH + 'px',
     '--live-layout-width': layoutWidth === null ? '100%' : layoutWidth + 'px',
     '--live-scale': scale,
   } as CSSProperties
@@ -145,6 +157,12 @@ export function CanvasLiveSurface({
     (event: ReactPointerEvent<HTMLDivElement>) => {
       const drag = dragRef.current
       if (!drag || !activeBreakpoint) return
+      // No button pressed: the release went missing — the drag is over, and
+      // a hover must never resize the frame.
+      if (event.buttons === 0) {
+        dragRef.current = null
+        return
+      }
       const max = effectiveMaxWidth ?? drag.startWidth
       setWidthOverride({
         breakpointId: activeBreakpoint.id,
@@ -158,6 +176,13 @@ export function CanvasLiveSurface({
   const finishDrag = useCallback(() => {
     dragRef.current = null
   }, [])
+
+  /** Double-click a handle: the frame takes all the room there is. */
+  const fillAvailableWidth = () => {
+    if (!activeBreakpoint || effectiveMaxWidth === null) return
+    dragRef.current = null
+    setWidthOverride({ breakpointId: activeBreakpoint.id, width: effectiveMaxWidth })
+  }
 
   const handleIframeRef = (handle: IframeFrameSurfaceHandle | null) => {
     setIframeEl(handle?.iframeElement ?? null)
@@ -177,6 +202,8 @@ export function CanvasLiveSurface({
               onPointerMove={handlePointerMove}
               onPointerUp={finishDrag}
               onPointerCancel={finishDrag}
+              onLostPointerCapture={finishDrag}
+              onDoubleClick={fillAvailableWidth}
             />
           )}
 
@@ -213,6 +240,8 @@ export function CanvasLiveSurface({
               onPointerMove={handlePointerMove}
               onPointerUp={finishDrag}
               onPointerCancel={finishDrag}
+              onLostPointerCapture={finishDrag}
+              onDoubleClick={fillAvailableWidth}
             />
           )}
 
@@ -260,6 +289,10 @@ interface LiveResizeHandleProps {
   onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => void
   onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => void
   onPointerCancel: (event: ReactPointerEvent<HTMLDivElement>) => void
+  /** The browser dropped the drag (capture lost without a release). */
+  onLostPointerCapture: () => void
+  /** Double-click: fill the available width. */
+  onDoubleClick: () => void
 }
 
 function LiveResizeHandle({
@@ -268,12 +301,15 @@ function LiveResizeHandle({
   onPointerMove,
   onPointerUp,
   onPointerCancel,
+  onLostPointerCapture,
+  onDoubleClick,
 }: LiveResizeHandleProps) {
   return (
     <div
       role="separator"
       aria-orientation="vertical"
       aria-label={`Resize live frame from ${side}`}
+      aria-description="Drag to resize; double-click to fill the available width"
       data-side={side}
       data-testid={`canvas-live-resize-${side}`}
       className={styles.resizeHandle}
@@ -281,6 +317,8 @@ function LiveResizeHandle({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      onLostPointerCapture={onLostPointerCapture}
+      onDoubleClick={onDoubleClick}
     >
       <span className={styles.resizeGrip} aria-hidden="true" />
     </div>

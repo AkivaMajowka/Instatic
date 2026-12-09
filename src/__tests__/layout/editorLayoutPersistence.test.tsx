@@ -102,14 +102,12 @@ function resetStore() {
     propertiesPanel: { collapsed: false, x: 0, y: 0, width: 360 },
     propertiesPanelMode: 'docked',
     leftSidebarWidth: 320,
-    leftPanelModes: {
-      explorer: 'docked',
-      selectors: 'docked',
-      framework: 'docked',
-      dependencies: 'docked',
-      agent: 'docked',
-    },
-    pluginPanelMode: 'docked',
+    panelPlacements: {},
+    panelOrder: [],
+    disabledPanels: [],
+    pluginPanelOpen: {},
+    bottomZoneHeight: 280,
+    panelSizes: {},
     focusedPanel: 'canvas',
     explorerPanelOpen: true,
     explorerPanelTab: 'layers',
@@ -346,12 +344,17 @@ describe('AdminCanvasLayout — persisted panel layout', () => {
             rightWidth: 390,
             rightOpen: true,
             propertiesPanelMode: 'floating',
-            leftPanelModes: { explorer: 'floating' },
-            openLeftPanels: ['explorer', 'agent'],
-            activeLeftPanel: 'explorer',
+            panelPlacements: { explorer: 'floating', agent: 'right', 'plugin:acme.code.html': 'bottom', selectors: 'nowhere' },
+            panelOrder: ['agent', 'explorer'],
+            disabledPanels: ['dependencies'],
+            pluginPanelOpen: { 'acme.code.html': true },
+            openToolPanels: ['explorer', 'agent'],
             explorerPanelTab: 'code',
             codeEditorPanelOpen: true,
             activeEditorFileId: 'file-1',
+            bottomZoneHeight: 9999,
+            panelSizes: { 'plugin:acme.code.html': 1.5, broken: -2 },
+            hoverZones: ['right', 'top', 'bottom'],
           },
         },
       }),
@@ -366,8 +369,11 @@ describe('AdminCanvasLayout — persisted panel layout', () => {
       expect(state.explorerPanelTab).toBe('code')
       expect(state.propertiesPanel.collapsed).toBe(false)
       expect(state.propertiesPanelMode).toBe('floating')
-      expect(state.leftPanelModes.explorer).toBe('floating')
-      expect(state.leftPanelModes.agent).toBe('docked')
+      // Unknown placements are dropped; the rest restore as stored.
+      expect(state.panelPlacements).toEqual({ explorer: 'floating', agent: 'right', 'plugin:acme.code.html': 'bottom' })
+      expect(state.panelOrder).toEqual(['agent', 'explorer'])
+      expect(state.disabledPanels).toEqual(['dependencies'])
+      expect(state.pluginPanelOpen).toEqual({ 'acme.code.html': true })
       expect(state.propertiesPanel.width).toBe(390)
       expect(state.leftSidebarWidth).toBe(410)
       expect(state.codeEditorPanelOpen).toBe(true)
@@ -376,6 +382,10 @@ describe('AdminCanvasLayout — persisted panel layout', () => {
       expect(state.frameworkPanelOpen).toBe(false)
       expect(state.dependenciesPanelOpen).toBe(false)
       expect(state.isAgentOpen).toBe(true)
+      expect(state.bottomZoneHeight).toBe(720)
+      expect(state.panelSizes).toEqual({ 'plugin:acme.code.html': 1.5 })
+      // Unknown zones are dropped.
+      expect(state.hoverZones).toEqual(['right', 'bottom'])
     }, { timeout: 150 })
   })
 })
@@ -387,7 +397,7 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
     const canvas = await screen.findByTestId('canvas-root')
     expect(within(canvas).queryByRole('button', { name: /add text/i })).toBeNull()
     expect(within(canvas).queryByRole('button', { name: /add container/i })).toBeNull()
-    expect(screen.queryByTestId('right-sidebar-panel-slot')).toBeNull()
+    expect(screen.queryByTestId('properties-panel')).toBeNull()
 
     const sidebar = await screen.findByTestId('left-sidebar')
     const rail = within(sidebar).getByRole('navigation', { name: /panel dock/i })
@@ -478,7 +488,7 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
     // used to resolve to — consolidating into one rail button shouldn't
     // change its established color.
     expect(primaryAccents[0]).toBe('gold')
-    expect(globalButtons.map((button) => button.getAttribute('data-testid'))).toEqual(['panel-rail-agent'])
+    expect(globalButtons.map((button) => button.getAttribute('data-testid'))).toEqual(['panel-rail-agent', 'panel-manager-button'])
     expect(globalButtons[0]?.getAttribute('data-icon')).toBe('ai-settings-solid')
     expect(globalButtons[0]?.getAttribute('data-accent')).toBeTruthy()
     expect(rail.lastElementChild).toBe(screen.getByTestId('panel-rail-global'))
@@ -491,14 +501,15 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
     expect(globalGroupRule).not.toContain('border-top')
   })
 
-  it('docks left rail panels into an expanding sidebar and switches between them', async () => {
+  it('stacks every open left panel in the left zone', async () => {
     renderEditorLayout()
 
     const sidebar = await screen.findByTestId('left-sidebar')
     const rail = within(sidebar).getByRole('navigation', { name: /panel dock/i })
+    const zone = () => sidebar.querySelector('[data-workspace-zone="left"]')!.getAttribute('data-visible-panels')
 
     expect(sidebar.getAttribute('data-expanded')).toBe('true')
-    expect(sidebar.getAttribute('data-active-panel')).toBe('explorer')
+    expect(zone()).toBe('explorer')
     expect(sidebar.getAttribute('style')).toContain('--left-sidebar-panel-width: 320px')
     expect(within(sidebar).getByRole('separator', { name: /resize left sidebar/i })).toBeDefined()
     // Explorer opens on the Layers tab by default, which mounts the DOM tree.
@@ -507,82 +518,53 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
     fireEvent.click(within(rail).getByRole('button', { name: /close explorer panel/i }))
 
     expect(sidebar.getAttribute('data-expanded')).toBe('false')
-    expect(sidebar.getAttribute('data-active-panel')).toBe('none')
+    expect(zone()).toBe('')
     expect(sidebar.style.getPropertyValue('--left-sidebar-panel-width')).toBe('0px')
     expect(sidebar.style.getPropertyValue('--left-sidebar-panel-layout-width')).toBe('0px')
-    expect(useEditorStore.getState().explorerPanelOpen).toBe(false)
 
     fireEvent.click(within(rail).getByRole('button', { name: /framework/i }))
-
-    expect(sidebar.getAttribute('data-expanded')).toBe('true')
-    expect(sidebar.getAttribute('data-active-panel')).toBe('framework')
-    expect(useEditorStore.getState().frameworkPanelOpen).toBe(true)
-    expect(useEditorStore.getState().explorerPanelOpen).toBe(false)
+    expect(zone()).toBe('framework')
     expect(within(sidebar).getByTestId('framework-panel')).toBeDefined()
 
+    // Opening another panel stacks it; nothing else closes.
     fireEvent.click(within(rail).getByRole('button', { name: /open explorer panel/i }))
-
-    expect(sidebar.getAttribute('data-expanded')).toBe('true')
-    expect(sidebar.getAttribute('data-active-panel')).toBe('explorer')
-    expect(useEditorStore.getState().explorerPanelOpen).toBe(true)
-    expect(useEditorStore.getState().frameworkPanelOpen).toBe(false)
-    expect(useEditorStore.getState().isAgentOpen).toBe(false)
-    expect(within(sidebar).getByTestId('explorer-panel')).toBeDefined()
-
-    fireEvent.click(within(rail).getByRole('button', { name: /open dependencies panel/i }))
-
-    expect(sidebar.getAttribute('data-expanded')).toBe('true')
-    expect(sidebar.getAttribute('data-active-panel')).toBe('dependencies')
-    expect(sidebar.getAttribute('style')).toContain('--left-sidebar-panel-width: 320px')
-    expect(useEditorStore.getState().dependenciesPanelOpen).toBe(true)
-    expect(useEditorStore.getState().explorerPanelOpen).toBe(false)
-    expect(useEditorStore.getState().isAgentOpen).toBe(false)
-    expect(within(sidebar).getByTestId('dependencies-panel')).toBeDefined()
-    expect(within(sidebar).getByTestId('registry-panel')).toBeDefined()
-
+    expect(zone()).toBe('explorer framework')
     fireEvent.click(within(rail).getByRole('button', { name: /open ai assistant panel/i }))
-
-    expect(sidebar.getAttribute('data-expanded')).toBe('true')
-    expect(sidebar.getAttribute('data-active-panel')).toBe('agent')
-    expect(sidebar.getAttribute('style')).toContain('--left-sidebar-panel-width: 320px')
-    expect(useEditorStore.getState().isAgentOpen).toBe(true)
-    expect(useEditorStore.getState().dependenciesPanelOpen).toBe(false)
-    expect(useEditorStore.getState().explorerPanelOpen).toBe(false)
-    const agentHost = within(sidebar).getByTestId('left-panel-agent-host')
-    expect(agentHost.getAttribute('data-mode')).toBe('docked')
-    expect(within(agentHost).queryByRole('separator', {
-      name: /resize ai assistant panel/i,
-    })).toBeNull()
-
-    fireEvent.click(within(agentHost).getByRole('button', { name: /undock ai assistant panel/i }))
-
-    expect(sidebar.getAttribute('data-expanded')).toBe('false')
-    expect(agentHost.getAttribute('data-mode')).toBe('floating')
-    expect(within(rail).getByTestId('panel-rail-agent').getAttribute('data-detached')).toBe('true')
-
-    const agentResizeHandle = within(agentHost).getByRole('separator', {
-      name: /resize ai assistant panel/i,
-    })
-    fireEvent.keyDown(agentResizeHandle, { key: 'ArrowRight' })
-    fireEvent.keyDown(agentResizeHandle, { key: 'ArrowDown' })
-
-    await waitFor(() => {
-      expect(agentHost.style.getPropertyValue('--panel-w')).toBe('330px')
-      expect(agentHost.style.getPropertyValue('--panel-h')).toBe('530px')
-      const stored = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) ?? '{}')
-      expect(stored.panelSizes?.agent).toEqual({ width: 330, height: 530 })
-    }, { timeout: 150 })
-
-    fireEvent.click(within(rail).getByRole('button', { name: /open explorer panel/i }))
-
-    expect(sidebar.getAttribute('data-active-panel')).toBe('explorer')
-    expect(useEditorStore.getState().explorerPanelOpen).toBe(true)
-    expect(useEditorStore.getState().isAgentOpen).toBe(true)
-    expect(within(sidebar).getByTestId('explorer-panel')).toBeDefined()
+    expect(zone()).toBe('explorer framework agent')
+    expect(useEditorStore.getState().frameworkPanelOpen).toBe(true)
     expect(within(sidebar).getByTestId('agent-panel')).toBeDefined()
+
+    fireEvent.click(within(rail).getByRole('button', { name: /close framework panel/i }))
+    expect(zone()).toBe('explorer agent')
   })
 
-  it('docks Properties into the right sidebar by default and can switch to floating mode', async () => {
+  it('floats a panel from its placement menu and persists the window size', async () => {
+    useEditorStore.setState({ isAgentOpen: true })
+    renderEditorLayout()
+
+    const sidebar = await screen.findByTestId('left-sidebar')
+    const rail = within(sidebar).getByRole('navigation', { name: /panel dock/i })
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Move AI Assistant panel' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Floating' }))
+
+    const agentWindow = await screen.findByTestId('floating-panel-agent')
+    expect(useEditorStore.getState().panelPlacements.agent).toBe('floating')
+    expect(sidebar.querySelector('[data-workspace-zone="left"]')!.getAttribute('data-visible-panels')).toBe('explorer')
+    expect(within(rail).getByTestId('panel-rail-agent').getAttribute('data-detached')).toBe('true')
+
+    const resizeHandle = within(agentWindow).getByRole('separator', { name: /resize ai assistant panel/i })
+    const height = Number.parseInt(agentWindow.style.getPropertyValue('--panel-h'), 10)
+    fireEvent.keyDown(resizeHandle, { key: 'ArrowRight' })
+    fireEvent.keyDown(resizeHandle, { key: 'ArrowUp' })
+    await waitFor(() => {
+      expect(agentWindow.style.getPropertyValue('--panel-w')).toBe('330px')
+      expect(agentWindow.style.getPropertyValue('--panel-h')).toBe(`${height - 10}px`)
+      const stored = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) ?? '{}')
+      expect(stored.panelSizes?.agent).toEqual({ width: 330, height: height - 10 })
+    }, { timeout: 150 })
+  })
+
+  it('docks Properties into the right sidebar by default and can float it', async () => {
     loadSiteWithSelectedHeading()
     renderEditorLayout()
 
@@ -590,13 +572,15 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
 
     await waitFor(() => {
       expect(rightSidebar.getAttribute('data-expanded')).toBe('true')
-      expect(rightSidebar.getAttribute('data-mode')).toBe('docked')
     }, { timeout: 150 })
 
     expect(rightSidebar.getAttribute('style')).toContain('--right-sidebar-panel-width: 360px')
     expect(within(rightSidebar).getByTestId('properties-panel').getAttribute('data-variant')).toBe('docked')
 
-    fireEvent.click(within(rightSidebar).getByRole('button', { name: /undock properties panel/i }))
+    fireEvent.click(within(rightSidebar).getByRole('button', { name: 'Move Properties panel' }))
+    // The inspector stays on the right or floats.
+    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['Right sidebar', 'Floating'])
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Floating' }))
 
     await waitFor(() => {
       expect(useEditorStore.getState().propertiesPanelMode).toBe('floating')
@@ -620,7 +604,8 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
       expect(stored.panelSizes?.properties).toEqual({ width: 370, height: 720 })
     }, { timeout: 150 })
 
-    fireEvent.click(within(floatingPanel).getByRole('button', { name: /dock properties panel/i }))
+    fireEvent.click(within(floatingPanel).getByRole('button', { name: 'Move Properties panel' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Right sidebar' }))
 
     await waitFor(() => {
       expect(useEditorStore.getState().propertiesPanelMode).toBe('docked')
@@ -629,56 +614,31 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
     }, { timeout: 150 })
   })
 
-  it('undocks one panel while other rail panels keep using the docked sidebar', async () => {
+  it('moves a panel into the bottom drawer and stacks other panels with Properties on the right', async () => {
+    loadSiteWithSelectedHeading()
     renderEditorLayout()
 
     const sidebar = await screen.findByTestId('left-sidebar')
     const rail = within(sidebar).getByRole('navigation', { name: /panel dock/i })
-    const explorerHost = within(sidebar).getByTestId('left-panel-explorer-host')
+    const zone = (name: string) => document.querySelector(`[data-workspace-zone="${name}"]`)!.getAttribute('data-visible-panels')
 
-    fireEvent.click(within(sidebar).getByRole('button', { name: /undock explorer panel/i }))
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Move Explorer panel' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Bottom drawer' }))
 
-    await waitFor(() => {
-      expect(useEditorStore.getState().leftPanelModes.explorer).toBe('floating')
-      expect(sidebar.getAttribute('data-expanded')).toBe('false')
-      expect(explorerHost.getAttribute('data-mode')).toBe('floating')
-    }, { timeout: 150 })
+    await waitFor(() => expect(screen.getByTestId('bottom-zone').hidden).toBe(false), { timeout: 150 })
+    expect(zone('bottom')).toBe('explorer')
+    expect(sidebar.getAttribute('data-expanded')).toBe('false')
+    expect(within(screen.getByTestId('bottom-zone')).getByTestId('explorer-panel')).toBeDefined()
 
-    const explorerResizeHandle = within(explorerHost).getByRole('separator', {
-      name: /resize explorer panel/i,
-    })
-    fireEvent.keyDown(explorerResizeHandle, { key: 'ArrowRight' })
-    fireEvent.keyDown(explorerResizeHandle, { key: 'ArrowUp' })
+    // Other panels still open on the left.
+    fireEvent.click(within(rail).getByRole('button', { name: /open selectors panel/i }))
+    expect(zone('left')).toBe('selectors')
 
-    await waitFor(() => {
-      expect(explorerHost.style.getPropertyValue('--panel-w')).toBe('330px')
-      expect(explorerHost.style.getPropertyValue('--panel-h')).toBe('510px')
-      const stored = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) ?? '{}')
-      expect(stored.panelSizes?.explorer).toEqual({ width: 330, height: 510 })
-    }, { timeout: 150 })
-
-    const railTargets = [
-      ['selectors', 'selectors-panel'],
-      ['framework', 'framework-panel'],
-      ['dependencies', 'dependencies-panel'],
-    ] as const
-
-    for (const [label, testId] of railTargets) {
-      fireEvent.click(within(rail).getByRole('button', { name: new RegExp(`open ${label} panel`, 'i') }))
-      expect(within(sidebar).getByTestId(testId)).toBeDefined()
-      expect(sidebar.getAttribute('data-active-panel')).toBe(label)
-      expect(sidebar.getAttribute('data-expanded')).toBe('true')
-      expect(explorerHost.getAttribute('data-mode')).toBe('floating')
-    }
-
-    fireEvent.click(within(explorerHost).getByRole('button', { name: /dock explorer panel/i }))
-
-    await waitFor(() => {
-      expect(useEditorStore.getState().leftPanelModes.explorer).toBe('docked')
-      expect(sidebar.getAttribute('data-expanded')).toBe('true')
-      expect(sidebar.getAttribute('data-active-panel')).toBe('explorer')
-      expect(explorerHost.getAttribute('data-mode')).toBe('docked')
-    }, { timeout: 150 })
+    // Selectors on the right stacks with Properties.
+    fireEvent.click(within(sidebar).getByRole('button', { name: 'Move Selectors panel' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Right sidebar' }))
+    await waitFor(() => expect(zone('right')).toBe('properties selectors'), { timeout: 150 })
+    expect(sidebar.getAttribute('data-expanded')).toBe('false')
   })
 
   it('marks the canvas stage while the right sidebar is open', async () => {
@@ -693,7 +653,8 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
     }, { timeout: 150 })
 
     const rightSidebar = screen.getByTestId('right-sidebar')
-    fireEvent.click(within(rightSidebar).getByRole('button', { name: /undock properties panel/i }))
+    fireEvent.click(within(rightSidebar).getByRole('button', { name: 'Move Properties panel' }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Floating' }))
 
     await waitFor(() => {
       expect(canvasStage!.getAttribute('data-right-sidebar-expanded')).toBe('false')
@@ -711,7 +672,7 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
             leftWidth: 410,
             rightWidth: 420,
             rightOpen: true,
-            activeLeftPanel: 'explorer',
+            openToolPanels: ['explorer'],
             propertiesPanelMode: 'docked',
           },
         },
@@ -753,6 +714,6 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
 
     // Properties lives in the right sidebar, never as a left-rail panel button.
     expect(within(rail).queryByRole('button', { name: /properties panel/i })).toBeNull()
-    expect(sidebar.getAttribute('data-active-panel')).toBe('explorer')
+    expect(sidebar.querySelector('[data-workspace-zone="left"]')!.getAttribute('data-visible-panels')).toBe('explorer')
   })
 })

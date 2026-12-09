@@ -47,15 +47,14 @@ describe('SegmentedControl editor chrome variants', () => {
   it('uses the recessed tab surface and top fade in Explorer Layers chrome', () => {
     const explorerSource = readFileSync('src/admin/pages/site/panels/ExplorerPanel/ExplorerPanel.tsx', 'utf8')
     const domPanelCss = readFileSync('src/admin/pages/site/panels/DomPanel/DomPanel.module.css', 'utf8')
-    const leftSidebarCss = readFileSync(
-      'src/admin/pages/site/sidebars/LeftSidebar/LeftSidebar.module.css',
-      'utf8',
-    )
+    const zoneCss = readFileSync('src/admin/pages/site/workspace/WorkspaceZone.module.css', 'utf8')
+    const floatingCss = readFileSync('src/admin/pages/site/workspace/FloatingWorkspacePanels.module.css', 'utf8')
 
     expect(explorerSource).toContain('activeSurface="recessed"')
     expect(domPanelCss).toContain('.searchRow::after')
     expect(domPanelCss).toContain('linear-gradient(180deg, var(--panel-fade-bg) 0%, transparent)')
-    expect(leftSidebarCss).toContain('--panel-fade-bg: var(--bg-body)')
-    expect(leftSidebarCss).toContain('--panel-fade-bg: var(--bg-surface)')
+    // Zone panels fade into the body; floating windows into their surface.
+    expect(zoneCss).toContain('--panel-fade-bg: var(--bg-body)')
+    expect(floatingCss).toContain('--panel-fade-bg: var(--bg-surface)')
   })
 })

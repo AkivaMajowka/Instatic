@@ -13,7 +13,7 @@ import {
   getSelectorStyleSummary,
   resolveSelectorUsage,
 } from '@site/panels/selectorUsage'
-import { selectRightSidebarExpanded, useEditorStore } from '@site/store/store'
+import { selectDockedPropertiesVisible, useEditorStore } from '@site/store/store'
 import { classKindSelector, type StyleRule } from '@core/page-tree'
 import { makeNode, makePage, makeSite } from '../fixtures'
 import '@modules/base/index'
@@ -325,7 +325,7 @@ describe('SelectorsPanel', () => {
     // The docked right sidebar must expand (take layout width) for a selector
     // multi-selection, even with no node / single selector active — otherwise
     // the bulk options would render at zero width.
-    expect(selectRightSidebarExpanded(useEditorStore.getState())).toBe(true)
+    expect(selectDockedPropertiesVisible(useEditorStore.getState())).toBe(true)
   })
 
   it('bulk-applies selected selectors to the selected element', () => {
@@ -833,9 +833,9 @@ describe('SelectorsPanel', () => {
 })
 
 describe('SelectorsPanel architecture', () => {
-  it('wires selectors into the panel rail and left sidebar', () => {
+  it('wires selectors into the panel rail and the workspace panels', () => {
     const railSource = readFileSync(join(SRC_ROOT, 'admin/pages/site/sidebars/PanelRail/PanelRail.tsx'), 'utf-8')
-    const sidebarSource = readFileSync(join(SRC_ROOT, 'admin/pages/site/sidebars/LeftSidebar/LeftSidebar.tsx'), 'utf-8')
+    const sidebarSource = readFileSync(join(SRC_ROOT, 'admin/pages/site/workspace/WorkspacePanelView.tsx'), 'utf-8')
 
     expect(railSource).toContain("id: 'selectors'")
     expect(sidebarSource).toContain('SelectorsPanel')

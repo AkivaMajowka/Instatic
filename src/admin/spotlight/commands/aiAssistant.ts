@@ -21,8 +21,8 @@ export function getAiAssistantCommands(): Command[] {
       run: async (ctx) => {
         ctx.closeSpotlight()
         try {
-          const { useEditorStore } = await import('@site/store/store')
-          useEditorStore.getState().setLeftSidebarPanel('agent')
+          const { revealPanel } = await import('@site/workspace/revealPanel')
+          revealPanel('agent', { enable: true })
         } catch (err) {
           console.error('[spotlight] open AI assistant panel failed:', err)
         }

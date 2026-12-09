@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
-import { selectRightSidebarExpanded, useEditorStore } from '@site/store/store'
+import { selectDockedPropertiesVisible, useEditorStore } from '@site/store/store'
 import '@modules/base/index'
 
 function freshStore() {
@@ -41,7 +41,7 @@ describe('page actions selection state', () => {
       activeClassId: 'stale-class-id',
     } as Parameters<typeof useEditorStore.setState>[0])
 
-    expect(selectRightSidebarExpanded(useEditorStore.getState())).toBe(true)
+    expect(selectDockedPropertiesVisible(useEditorStore.getState())).toBe(true)
 
     const nextPage = useEditorStore.getState().addPage('Fresh page', 'fresh-page')
 
@@ -53,6 +53,6 @@ describe('page actions selection state', () => {
     expect(state.hoveredBreakpointId).toBeNull()
     expect(state.activeInlineEdit).toBeNull()
     expect(state.activeClassId).toBeNull()
-    expect(selectRightSidebarExpanded(state)).toBe(false)
+    expect(selectDockedPropertiesVisible(state)).toBe(false)
   })
 })

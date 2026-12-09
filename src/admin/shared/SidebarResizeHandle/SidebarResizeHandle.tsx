@@ -78,6 +78,12 @@ export function SidebarResizeHandle({
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragRef.current) return
+    // No button pressed: the release went missing — end the drag here rather
+    // than letting a hover resize the sidebar.
+    if (event.buttons === 0) {
+      dropPointerResize()
+      return
+    }
     applyLiveWidth(widthFromPointer(side, dragRef.current, event.clientX))
   }
 
@@ -87,6 +93,13 @@ export function SidebarResizeHandle({
     dragRef.current = null
     applyLiveWidth(nextWidth)
     onResize(nextWidth)
+  }
+
+  /** End a drag at the last dragged width (the release never arrived). */
+  const dropPointerResize = () => {
+    if (!dragRef.current) return
+    dragRef.current = null
+    onResize(widthRef.current)
   }
 
   const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
@@ -131,6 +144,7 @@ export function SidebarResizeHandle({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
+      onLostPointerCapture={dropPointerResize}
       onKeyDown={handleKeyDown}
     />
   )

@@ -1,3 +1,4 @@
 export { PanelHeader } from './PanelHeader'
 export type { PanelDragHandleProps } from './PanelHeader'
-export { PanelModeButton } from './PanelModeButton'
+export { PanelMoveControl } from './PanelMoveControl'
+export type { PanelDock } from './PanelMoveControl'

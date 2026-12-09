@@ -31,7 +31,7 @@ import { AiBoxSolidIcon } from 'pixel-art-icons/icons/ai-box-solid'
 import { AiSettingsSolidIcon } from 'pixel-art-icons/icons/ai-settings-solid'
 import { EditSolidIcon } from 'pixel-art-icons/icons/edit-solid'
 import { ArrowRightIcon } from 'pixel-art-icons/icons/arrow-right'
-import { PanelHeader, PanelModeButton } from '@admin/shared/PanelHeader'
+import { PanelHeader, PanelMoveControl } from '@admin/shared/PanelHeader'
 import type { DockablePanelProps } from '@admin/shared/Panel'
 import { UserAvatar } from '@admin/shared/UserAvatar'
 import { Button } from '@ui/components/Button'
@@ -80,9 +80,8 @@ interface AgentPanelProps extends DockablePanelProps {
  */
 export function AgentPanel({
   variant = 'floating',
-  mode = variant,
   dragHandleProps,
-  onToggleMode,
+  dock,
 }: AgentPanelProps) {
   const agentStore = useAgentStoreApi()
   const isOpen = useAgentStore((s) => s.isAgentOpen)
@@ -245,6 +244,8 @@ export function AgentPanel({
         title="AI Assistant"
         onClose={closeAgent}
         dragHandleProps={dragHandleProps ?? (variant === 'floating' ? headerDragProps : undefined)}
+        leading={dock && <PanelMoveControl panelLabel="AI Assistant" dock={dock} />}
+        density={dock && dock.placement !== 'floating' ? 'compact' : 'default'}
       >
         {/* History popover — list past chats, start a new one, delete. */}
         <ConversationHistory />
@@ -273,14 +274,6 @@ export function AgentPanel({
           label="AI settings"
           data-testid="agent-settings-header-button"
         />
-        {onToggleMode && (
-          <PanelModeButton
-            mode={mode}
-            panelLabel="AI Assistant"
-            dockLocation="left sidebar"
-            onToggle={onToggleMode}
-          />
-        )}
       </PanelHeader>
 
       {/* ── Message thread ──────────────────────────────────────────────────── */}

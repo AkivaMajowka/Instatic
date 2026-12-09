@@ -8,7 +8,7 @@ import type { PluginCanvasOverlay } from './canvasOverlays'
 import type { PluginCommand, PluginPaletteProvider, PluginToolbarButton } from './commands'
 import type { PluginDashboardWidget } from './dashboardWidgets'
 import type { EditorFragmentsApi } from './fragments'
-import type { PluginEditorPanel } from './panels'
+import type { PluginEditorPanel, PluginEditorPanelPlacement } from './panels'
 import type { PluginPermission } from './permissions'
 
 // ---------------------------------------------------------------------------
@@ -41,12 +41,30 @@ export interface EditorPluginApi {
     }
     panels: {
       /**
-       * Register a left-sidebar panel that the user can open from the rail.
-       * Requires the `editor.panels` permission. The panel id MUST start
+       * Register a workspace panel: opened from the rail into its zone
+       * (`placement`), movable by the user between the left and right
+       * sidebars, the bottom drawer and floating. Requires the
+       * `editor.panels` permission. The panel id MUST start
        * with `<pluginId>.` — the runtime enforces the namespace at
        * registration time.
        */
       register: (panel: PluginEditorPanel) => void
+      /**
+       * Placements this editor supports for panels. Feature-detect with it:
+       * an editor without the bottom drawer lists only `'left'` and
+       * `'floating'` (or omits this field), so a plugin can fall back to a
+       * single combined panel there.
+       */
+      placements: readonly PluginEditorPanelPlacement[]
+      /**
+       * Bring one of this plugin's panels into view: open it, and slide its
+       * zone in when that zone opens on hover — it then stays until the
+       * pointer has been in it and left, or the user clicks the canvas. Use it
+       * right after an action that needs the panel next (e.g. a class was
+       * just added and the author will write its CSS). Requires
+       * `editor.panels`; the id must be the plugin's own.
+       */
+      reveal: (panelId: string) => void
     }
     canvas: {
       /** Show the editable Live surface with breakpoint controls until released. */

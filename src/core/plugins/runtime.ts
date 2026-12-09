@@ -74,7 +74,8 @@ import type {
 } from '@core/plugin-sdk'
 import { assertFragmentPlanInput, assertFragmentInsertInput, assertThemePlanInput, assertThemeApplyInput } from './fragmentInputs'
 import { clearPluginLivePreviews, requestPluginLivePreview } from './livePreview'
-import { assertPluginPermission } from '@core/plugin-sdk'
+import { requestPanelReveal } from './panelReveal'
+import { assertPluginPermission, invalidPluginPanelOptions } from '@core/plugin-sdk'
 import { dashboardWidgetRegistry } from '@core/dashboard'
 
 /**
@@ -376,6 +377,8 @@ class PluginRuntime {
         `Plugin "${manifest.id}" cannot register panel "${panel.id}" — id must start with "${manifest.id}.".`,
       )
     }
+    const invalid = invalidPluginPanelOptions(panel)
+    if (invalid) throw new Error(`Plugin "${manifest.id}": ${invalid}`)
     this.panels.set(panel.id, {
       panel: { ...panel, pluginId: manifest.id },
       manifest,
@@ -520,6 +523,14 @@ export function createEditorPluginApi(
         register(panel) {
           assertPluginPermission(manifest, 'editor.panels')
           pluginRuntime.registerPanel(manifest, panel)
+        },
+        placements: ['left', 'right', 'bottom', 'floating'],
+        reveal(panelId) {
+          assertPluginPermission(manifest, 'editor.panels')
+          if (!panelId.startsWith(`${manifest.id}.`)) {
+            throw new Error(`Plugin "${manifest.id}" cannot reveal panel "${panelId}" — id must start with "${manifest.id}.".`)
+          }
+          requestPanelReveal(panelId)
         },
       },
       canvas: {

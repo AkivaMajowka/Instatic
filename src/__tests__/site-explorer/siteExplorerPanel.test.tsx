@@ -895,11 +895,15 @@ describe('SiteExplorerPanel', () => {
       new URL('../../admin/pages/site/panels/PropertiesPanel/PropertiesPanel.module.css', import.meta.url),
       'utf-8',
     )
+    const floatingPanelsCss = readFileSync(
+      new URL('../../admin/pages/site/workspace/FloatingWorkspacePanels.module.css', import.meta.url),
+      'utf-8',
+    )
 
     const sidebarRule = leftSidebarCss.match(/\.sidebar\s*\{[\s\S]*?\}/)?.[0] ?? ''
     const dockedSlotRule = leftSidebarCss.match(/\.panelSlot\s*\{[\s\S]*?\}/)?.[0] ?? ''
     const rightSidebarRule = rightSidebarCss.match(/\.sidebar\s*\{[\s\S]*?\}/)?.[0] ?? ''
-    const floatingSlotRule = leftSidebarCss.match(/\.panelSlotFloating\s*\{[\s\S]*?\}/)?.[0] ?? ''
+    const floatingSlotRule = floatingPanelsCss.match(/\.window\s*\{[\s\S]*?\}/)?.[0] ?? ''
     const agentRule = agentPanelCss.match(/\.floatPanel\s*\{[\s\S]*?\}/)?.[0] ?? ''
     const propertiesRule = propertiesPanelCss.match(/\.panel\s*\{[\s\S]*?\}/)?.[0] ?? ''
     const dockedZIndexes = [dockedSlotRule, rightSidebarRule]

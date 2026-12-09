@@ -1,0 +1,92 @@
+.drawer {
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--bottom-zone-height);
+  flex-direction: column;
+  min-height: 0;
+  /* The gap above holds the resize grip and keeps the canvas a separate card:
+     the drawer never overlaps the canvas, it takes height from it. */
+  padding-top: var(--space-m);
+  background: var(--bg-body);
+}
+
+.drawer[hidden] {
+  display: none;
+}
+
+/* Full-width hit area across the gap, with a small pill grip in its middle. */
+.handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 3;
+  height: var(--space-m);
+  cursor: ns-resize;
+  outline: none;
+  background: transparent;
+  touch-action: none;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--overlay-10);
+  transform: translate(-50%, -50%);
+  transition: background-color 120ms ease;
+}
+
+.handle:hover::after,
+.handle:focus-visible::after {
+  background: var(--overlay);
+}
+
+/* Open on hover: the drawer overlays the bottom of the canvas instead of
+   taking height from it, slid out until revealed. */
+.drawer[data-hover="true"] {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  height: var(--bottom-zone-height);
+  box-shadow: var(--shadow-panel);
+  will-change: transform, opacity;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 180ms cubic-bezier(0.2, 0, 0, 1),
+    visibility 0s;
+}
+
+.drawer[data-hover="true"][data-revealed="false"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(var(--space-xl));
+  pointer-events: none;
+  transition:
+    transform 120ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 120ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 120ms;
+}
+
+/* The reveal strip along the bottom edge of the canvas. */
+.hoverEdge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  height: var(--space-xs);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle::after,
+  .drawer[data-hover="true"] {
+    transition: none;
+  }
+}

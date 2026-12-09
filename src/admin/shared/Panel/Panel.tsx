@@ -28,22 +28,21 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import {
   PanelHeader,
-  PanelModeButton,
+  PanelMoveControl,
+  type PanelDock,
   type PanelDragHandleProps,
 } from '@admin/shared/PanelHeader'
-import type { PanelMode } from '@admin/state/workspaceLayoutStorage'
 import { cn } from '@ui/cn'
 import styles from './Panel.module.css'
 
 export interface DockablePanelProps {
   /** Enables header dragging when this panel is hosted as a floating window. */
   dragHandleProps?: PanelDragHandleProps
-  /** Reflected on the root for panel-host styling and interaction tests. */
-  mode?: PanelMode
-  /** Adds the shared dock / unpin action to the header when provided. */
-  onToggleMode?: () => void
-  /** Human-readable sidebar destination used in the dock action tooltip. */
-  dockLocation?: string
+  /**
+   * The panel's place in the workspace. Adds the header grip (drag to move,
+   * click for placements) and is reflected on the root as `data-placement`.
+   */
+  dock?: PanelDock
 }
 
 interface PanelProps extends DockablePanelProps {
@@ -68,6 +67,8 @@ interface PanelProps extends DockablePanelProps {
   /** Optional extra action buttons rendered in the header between the
    *  title and the close button. */
   headerActions?: ReactNode
+  /** Controls rendered right after the title (scrolls sideways). */
+  titleAccessory?: ReactNode
   /** Body layout. `padded` (default) wraps children in a scrollable
    *  flex column with 8px padding + 10px gap. `bare` mounts children
    *  directly under the header so the panel can own its own scroll
@@ -104,10 +105,9 @@ export function Panel({
   onClose,
   headerless = false,
   headerActions,
+  titleAccessory,
   dragHandleProps,
-  mode = 'docked',
-  onToggleMode,
-  dockLocation = 'sidebar',
+  dock,
   body = 'padded',
   bodyClassName,
   bodyRef,
@@ -123,7 +123,7 @@ export function Panel({
       aria-label={ariaLabel ?? title}
       data-panel=""
       data-testid={testId ?? `panel-${panelId}`}
-      data-mode={mode}
+      data-placement={dock?.placement}
       tabIndex={-1}
       onClick={(e) => e.stopPropagation()}
       className={cn(styles.panel, className)}
@@ -133,18 +133,13 @@ export function Panel({
           panelId={panelId}
           title={title}
           titleContent={titleContent}
+          titleAccessory={titleAccessory}
           onClose={onClose}
           dragHandleProps={dragHandleProps}
+          leading={dock && <PanelMoveControl panelLabel={title} dock={dock} />}
+          density={dock && dock.placement !== 'floating' ? 'compact' : 'default'}
         >
           {headerActions}
-          {onToggleMode && (
-            <PanelModeButton
-              mode={mode}
-              panelLabel={title}
-              dockLocation={dockLocation}
-              onToggle={onToggleMode}
-            />
-          )}
         </PanelHeader>
       )}
 

@@ -18,6 +18,8 @@
   position: relative;
   display: flex;
   flex: 1;
+  /* Canvas above, the bottom dock (when a panel is docked there) below. */
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -28,6 +30,29 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+}
+
+/* A zone that opens on hover keeps a gutter on its edge for its reveal strip,
+   so the strip never covers canvas controls such as the live frame's resize
+   handles. */
+.canvasStage[data-hover-left="true"] {
+  padding-left: var(--space-xs);
+}
+
+.canvasStage[data-hover-right="true"] {
+  padding-right: var(--space-xs);
+}
+
+.canvasStage[data-hover-bottom="true"] {
+  padding-bottom: var(--space-xs);
+}
+
+/* With the bottom drawer open the canvas is a card above it: rounded bottom
+   corners, the drawer's grip in the gap between. */
+.canvasStage[data-bottom-zone-open="true"] > .canvasContent {
+  overflow: hidden;
+  border-bottom-right-radius: 16px;
+  border-bottom-left-radius: 16px;
 }
 
 .canvasBootstrapError {
