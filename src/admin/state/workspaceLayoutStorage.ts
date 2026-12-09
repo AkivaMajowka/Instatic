@@ -115,6 +115,14 @@ export interface StoredWorkspaceLayout {
   panelSizes?: Record<string, number>
   /** Zones that stay out of the way and open when their edge is hovered (site only). */
   hoverZones?: string[]
+  /** The Site editor mode, 'design' or 'code' (site only). */
+  editorMode?: string
+  /**
+   * The panel layout each Site editor mode left behind when the user switched
+   * away from it, by mode (site only). The fields above are always the
+   * current mode's layout.
+   */
+  modeLayouts?: Record<string, StoredWorkspaceLayout>
 }
 
 interface StoredEditorLayout {
@@ -152,27 +160,35 @@ const PanelSizeSchema = Type.Object(
   { additionalProperties: true },
 )
 
+const workspaceLayoutFields = {
+  leftWidth: Type.Optional(Type.Number()),
+  rightWidth: Type.Optional(Type.Number()),
+  leftOpen: Type.Optional(Type.Boolean()),
+  rightOpen: Type.Optional(Type.Boolean()),
+  activeLeftPanel: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  explorerPanelTab: Type.Optional(Type.String()),
+  activeEditorFileId: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  codeEditorPanelOpen: Type.Optional(Type.Boolean()),
+  // Panel modes are string unions; keep them loose to avoid coupling this
+  // persisted boundary to their exact membership.
+  propertiesPanelMode: Type.Optional(Type.String()),
+  openToolPanels: Type.Optional(Type.Array(Type.String())),
+  panelPlacements: Type.Optional(Type.Record(Type.String(), Type.String())),
+  panelOrder: Type.Optional(Type.Array(Type.String())),
+  disabledPanels: Type.Optional(Type.Array(Type.String())),
+  pluginPanelOpen: Type.Optional(Type.Record(Type.String(), Type.Boolean())),
+  bottomZoneHeight: Type.Optional(Type.Number()),
+  panelSizes: Type.Optional(Type.Record(Type.String(), Type.Number())),
+  hoverZones: Type.Optional(Type.Array(Type.String())),
+}
+
 const StoredWorkspaceLayoutSchema = Type.Object(
   {
-    leftWidth: Type.Optional(Type.Number()),
-    rightWidth: Type.Optional(Type.Number()),
-    leftOpen: Type.Optional(Type.Boolean()),
-    rightOpen: Type.Optional(Type.Boolean()),
-    activeLeftPanel: Type.Optional(Type.Union([Type.String(), Type.Null()])),
-    explorerPanelTab: Type.Optional(Type.String()),
-    activeEditorFileId: Type.Optional(Type.Union([Type.String(), Type.Null()])),
-    codeEditorPanelOpen: Type.Optional(Type.Boolean()),
-    // Panel modes are string unions; keep them loose to avoid coupling this
-    // persisted boundary to their exact membership.
-    propertiesPanelMode: Type.Optional(Type.String()),
-    openToolPanels: Type.Optional(Type.Array(Type.String())),
-    panelPlacements: Type.Optional(Type.Record(Type.String(), Type.String())),
-    panelOrder: Type.Optional(Type.Array(Type.String())),
-    disabledPanels: Type.Optional(Type.Array(Type.String())),
-    pluginPanelOpen: Type.Optional(Type.Record(Type.String(), Type.Boolean())),
-    bottomZoneHeight: Type.Optional(Type.Number()),
-    panelSizes: Type.Optional(Type.Record(Type.String(), Type.Number())),
-    hoverZones: Type.Optional(Type.Array(Type.String())),
+    ...workspaceLayoutFields,
+    editorMode: Type.Optional(Type.String()),
+    modeLayouts: Type.Optional(
+      Type.Record(Type.String(), Type.Object(workspaceLayoutFields, { additionalProperties: true })),
+    ),
   },
   { additionalProperties: true },
 )

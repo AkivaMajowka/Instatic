@@ -27,6 +27,13 @@ export type PluginEditorPanelAccent =
 export type PluginEditorPanelPlacement = 'left' | 'right' | 'bottom' | 'floating'
 
 /**
+ * The Site editor's modes. `'design'` is the visual editor as it ships;
+ * `'code'` is for hand-written HTML and CSS — breakpoints are only preview
+ * widths there and style edits land on the base styles.
+ */
+export type PluginEditorMode = 'design' | 'code'
+
+/**
  * Editor panel registered by a plugin via `editor.panels.register`. Opens
  * from the rail into its zone (`placement`, the left sidebar by default);
  * panels in one zone stack, and the user can move or switch off any panel.
@@ -59,6 +66,12 @@ export interface PluginEditorPanel {
   showWhen?: 'always' | 'selection'
   /** Open the panel without a rail click until the user closes it. Default `false`. */
   defaultOpen?: boolean
+  /**
+   * Editor modes the panel belongs to; in other modes it is hidden, rail
+   * button and Panel Manager entry included. Default: every mode. A code
+   * view would set `['code']`, keeping Design mode as it ships.
+   */
+  modes?: readonly PluginEditorMode[]
   component: import('react').ComponentType<{
     panel: { id: string; pluginId: string; label: string }
   }>

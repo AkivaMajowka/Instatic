@@ -33,6 +33,7 @@ export function useWorkspacePanels(): WorkspacePanelEntry[] {
   const access = useWorkspaceAccess()
   const plugins = usePluginPanels()
   const state = useEditorStore(useShallow((s) => ({
+    editorMode: s.editorMode,
     panelPlacements: s.panelPlacements,
     panelOrder: s.panelOrder,
     disabledPanels: s.disabledPanels,

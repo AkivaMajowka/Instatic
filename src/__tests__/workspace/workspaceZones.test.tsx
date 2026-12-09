@@ -63,6 +63,8 @@ beforeEach(() => {
     site: null,
     selectedNodeId: null,
     selectedNodeIds: [],
+    editorMode: 'design',
+    modeLayouts: {},
     panelPlacements: {},
     panelOrder: [],
     disabledPanels: [],
@@ -134,6 +136,30 @@ describe('workspace zones', () => {
     expect(zonePanels('bottom')).toBe('plugin:acme.code.html')
     // A switched-off panel leaves the rail.
     expect(screen.queryByTestId('panel-rail-plugin:acme.code.css')).toBeNull()
+  })
+
+  it('keeps a Code-mode panel out of Design mode: no rail button, no zone, no Panel Manager entry', () => {
+    pluginRuntime.registerPanel(manifest, {
+      id: 'acme.code.js',
+      label: 'JS',
+      iconName: 'code',
+      placement: 'bottom',
+      showWhen: 'selection',
+      defaultOpen: true,
+      modes: ['code'],
+      component: () => <p>JS body</p>,
+    })
+    renderWorkspace()
+    selectNewBox()
+    expect(screen.queryByTestId('panel-rail-plugin:acme.code.js')).toBeNull()
+    expect(zonePanels('bottom')).toBe('plugin:acme.code.html plugin:acme.code.css')
+    fireEvent.click(screen.getByRole('button', { name: 'Show or hide panels' }))
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'JS' })).toBeNull()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+    act(() => store().setEditorMode('code'))
+    expect(screen.getByTestId('panel-rail-plugin:acme.code.js')).toBeDefined()
+    expect(zonePanels('bottom')).toBe('plugin:acme.code.html plugin:acme.code.css plugin:acme.code.js')
   })
 
   it('opens a hover zone from its edge, over the canvas, and puts it away the moment the pointer leaves', () => {

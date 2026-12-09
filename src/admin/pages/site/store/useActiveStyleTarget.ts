@@ -1,13 +1,23 @@
 import { isGeneratedClassLocked, type CSSPropertyBag, type StyleRule } from '@core/page-tree'
 import { selectSelectedNode, useEditorStore, type EditorStore } from './store'
 
+// In Code mode breakpoints are only canvas preview widths and responsive
+// styles are written as CSS, so style edits ignore the breakpoint and any
+// custom context and land on the base styles.
+
 export function selectStyleConditionId(state: EditorStore) {
+  if (state.editorMode === 'code') return null
   const id = state.activeConditionId
   return id && state.site?.conditions?.some((condition) => condition.id === id) ? id : null
 }
 
+/** The breakpoint whose module-prop overrides the Properties panel edits ('desktop' = base props). */
+export function selectEditingBreakpointId(state: EditorStore) {
+  return state.editorMode === 'code' ? 'desktop' : state.activeBreakpointId
+}
+
 export function selectStyleContextId(state: EditorStore) {
-  const breakpoint = state.activeBreakpointId
+  const breakpoint = selectEditingBreakpointId(state)
   return selectStyleConditionId(state) ?? (breakpoint && breakpoint !== 'desktop' ? breakpoint : null)
 }
 

@@ -283,5 +283,27 @@ export function getPanelsCommands(): Command[] {
         }
       },
     },
+
+    // ── Editor mode ──────────────────────────────────────────────────────────
+    {
+      id: 'panels.toggleCodeMode',
+      title: 'Toggle Code mode',
+      subtitle: 'Switch between Design and Code mode (breakpoints as preview widths, code panels)',
+      group: 'editor',
+      iconName: 'code',
+      keywords: ['code', 'design', 'mode', 'developer', 'dev', 'html', 'css', 'breakpoints'],
+      workspaces: ['site'],
+      capability: PANEL_CAPABILITY,
+      run: async (ctx) => {
+        ctx.closeSpotlight()
+        try {
+          const { useEditorStore } = await import('@site/store/store')
+          const store = useEditorStore.getState()
+          store.setEditorMode(store.editorMode === 'code' ? 'design' : 'code')
+        } catch (err) {
+          console.error('[spotlight] toggle code mode failed:', err)
+        }
+      },
+    },
   ]
 }

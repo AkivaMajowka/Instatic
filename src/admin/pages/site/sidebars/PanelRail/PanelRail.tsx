@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type CSSProperties } from 'react'
 import { useEditorStore } from '@site/store/store'
-import { PanelManagerButton, useWorkspacePanels, type ToolPanelId } from '@site/workspace'
+import { EditorModeButton, PanelManagerButton, useWorkspacePanels, type ToolPanelId } from '@site/workspace'
 import type { IconComponent } from 'pixel-art-icons/types'
 import { AiSettingsSolidIcon } from 'pixel-art-icons/icons/ai-settings-solid'
 import { DatabaseSolidIcon } from 'pixel-art-icons/icons/database-solid'
@@ -215,7 +215,8 @@ export function PanelRail({
   const pluginItems: RailItem[] = editable
     ? pluginPanels.flatMap((panel, index) => {
         const entry = entryById.get(`plugin:${panel.id}`)
-        if (!entry?.enabled) return []
+        // Not available: a panel for another editor mode (`modes`).
+        if (!entry?.available || !entry.enabled) return []
         return [{
           id: `plugin:${panel.id}`,
           label: panel.label,
@@ -280,6 +281,7 @@ export function PanelRail({
         {globalItems.map((item) => (
           <RailButton key={item.id} item={item} />
         ))}
+        {workspace === 'site' && <EditorModeButton />}
         {workspace === 'site' && <PanelManagerButton />}
       </div>
     </nav>

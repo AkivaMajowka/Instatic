@@ -15,6 +15,7 @@
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useEditorStore, selectSelectedNode } from '@site/store/store'
+import { selectEditingBreakpointId } from '@site/store/useActiveStyleTarget'
 import { registry } from '@core/module-engine'
 import { getAncestors, resolveProps } from '@core/page-tree'
 import { useLoopSource } from '@site/hooks/useLoopSources'
@@ -104,7 +105,7 @@ export function usePropertiesPanelData(): PropertiesPanelData {
   const setBreakpointOverride = useEditorStore((s) => s.setBreakpointOverride)
   const renameClass = useEditorStore((s) => s.renameClass)
   const deleteClass = useEditorStore((s) => s.deleteClass)
-  const activeBreakpointId = useEditorStore((s) => s.activeBreakpointId)
+  const editingBreakpointId = useEditorStore(selectEditingBreakpointId)
   const renameNode = useEditorStore((s) => s.renameNode)
   const site = useEditorStore((s) => s.site)
   const activePageId = useEditorStore((s) => s.activePageId)
@@ -134,7 +135,7 @@ export function usePropertiesPanelData(): PropertiesPanelData {
   const resolvedPropsForBreakpoint = selectedNode
     ? resolveProps(
         selectedNode,
-        activeBreakpointId !== 'desktop' ? activeBreakpointId : undefined,
+        editingBreakpointId !== 'desktop' ? editingBreakpointId : undefined,
         definition?.schema,
       )
     : null
@@ -144,7 +145,7 @@ export function usePropertiesPanelData(): PropertiesPanelData {
   // all breakpoints). Filter the override-indicator set the same way so the
   // UI never claims a content prop has a per-breakpoint variant — even if
   // stale data on disk technically does.
-  const overrideKeys = resolveOverrideKeys(selectedNode, definition, activeBreakpointId)
+  const overrideKeys = resolveOverrideKeys(selectedNode, definition, editingBreakpointId)
 
   const selectedSelectorClass = selectedSelectorClassId
     ? site?.styleRules[selectedSelectorClassId] ?? null
@@ -194,7 +195,8 @@ export function usePropertiesPanelData(): PropertiesPanelData {
   // props like text, tag, src, alt) the edit always lands on base props,
   // because the published page is one HTML document and content cannot
   // meaningfully differ per viewport. Visual responsive variation lives in
-  // class breakpoint styles, not in module props.
+  // class breakpoint styles, not in module props. In Code mode every edit
+  // lands on base props (`selectEditingBreakpointId` is always 'desktop').
   //
   // The schema lookup is intentionally performed via `registry.get()` inside
   // the handler rather than closing over the `definition` object, so it always
@@ -204,8 +206,8 @@ export function usePropertiesPanelData(): PropertiesPanelData {
     if (!selectedNodeId) return
     const def = moduleId ? registry.get(moduleId) : null
     const isOverridable = def?.schema[propKey]?.breakpointOverridable === true
-    if (activeBreakpointId && activeBreakpointId !== 'desktop' && isOverridable) {
-      setBreakpointOverride(selectedNodeId, activeBreakpointId, { [propKey]: value })
+    if (editingBreakpointId && editingBreakpointId !== 'desktop' && isOverridable) {
+      setBreakpointOverride(selectedNodeId, editingBreakpointId, { [propKey]: value })
     } else {
       updateNodeProps(selectedNodeId, { [propKey]: value })
     }

@@ -2,7 +2,8 @@
  * Panel Manager — one switch per workspace panel. A panel switched off is
  * gone everywhere (its rail button too) until switched back on; switching
  * Properties off means selecting an element never opens it. Below, each zone
- * can be set to open on hover (see `useHoverZone`).
+ * can be set to open on hover (see `useHoverZone`), and a quiet last item
+ * puts the current mode's panels back where that mode starts.
  */
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -32,6 +33,8 @@ export function PanelManagerButton() {
   const setPanelEnabled = useEditorStore((s) => s.setPanelEnabled)
   const hoverZones = useEditorStore((s) => s.hoverZones)
   const setZoneOpensOnHover = useEditorStore((s) => s.setZoneOpensOnHover)
+  const codeMode = useEditorStore((s) => s.editorMode === 'code')
+  const resetModeLayout = useEditorStore((s) => s.resetModeLayout)
   return (
     <>
       <Button
@@ -91,6 +94,16 @@ export function PanelManagerButton() {
               </ContextMenuItem>
             )
           })}
+          <ContextMenuSeparator />
+          <ContextMenuItem
+            className={styles.reset}
+            onClick={() => {
+              resetModeLayout()
+              setOpen(false)
+            }}
+          >
+            {codeMode ? 'Reset Code layout' : 'Reset layout'}
+          </ContextMenuItem>
         </ContextMenu>,
         document.body,
       )}

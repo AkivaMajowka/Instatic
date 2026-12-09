@@ -15,6 +15,21 @@ import type { PanelMode, PanelPlacement, PanelZone } from '@admin/state/workspac
 
 export type { PanelPlacement, PanelZone }
 
+/**
+ * The Site editor's two modes. Design is the visual editor as it ships:
+ * breakpoints and custom contexts scope style edits. Code is for authoring
+ * HTML and CSS by hand: breakpoints are only canvas preview widths, style
+ * edits always land on the base styles, and code-mode panels show. Each mode
+ * keeps its own panel layout.
+ */
+export type EditorMode = 'design' | 'code'
+
+export const EDITOR_MODES: readonly EditorMode[] = ['design', 'code']
+
+export function isEditorMode(value: unknown): value is EditorMode {
+  return value === 'design' || value === 'code'
+}
+
 export const PANEL_ZONES: readonly PanelZone[] = ['left', 'right', 'bottom']
 export const PANEL_PLACEMENTS: readonly PanelPlacement[] = ['left', 'right', 'bottom', 'floating']
 
@@ -62,6 +77,8 @@ export interface PluginPanelDefaults {
   placement?: PanelPlacement
   showWhen?: 'always' | 'selection'
   defaultOpen?: boolean
+  /** Modes the panel belongs to; every mode when absent. */
+  modes?: readonly EditorMode[]
 }
 
 /** The persisted part of the workspace layout. */

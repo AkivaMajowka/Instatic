@@ -522,15 +522,23 @@ how a panel starts:
 | `placement` | `'left'` | `'left'`, `'right'`, `'bottom'` or `'floating'` — where it opens until the user moves it |
 | `showWhen` | `'always'` | `'selection'` shows the panel only while an element is selected, so selecting opens its zone and deselecting closes it |
 | `defaultOpen` | `false` | open without a rail click until the user closes it |
+| `modes` | every mode | editor modes the panel belongs to: `['code']` keeps a code view out of Design mode (in other modes the panel, its rail button and its Panel Manager entry are hidden) |
 | `headerComponent` | — | slim controls rendered in the panel header right after the title (one row, scrolls sideways when narrow); shares the body's plugin context — share state through your own store |
 
-An unknown `placement` or `showWhen` throws, both in `definePluginPanel` and
+An unknown `placement` or `showWhen`, or `modes` that isn't a non-empty list
+of `'design'` / `'code'`, throws, both in `definePluginPanel` and
 when the panel is registered (`invalidPluginPanelOptions`), so a panel never
 silently lands in no zone.
 
 A code-first plugin registers its HTML, CSS and JS views as three panels with
 `placement: 'bottom', showWhen: 'selection', defaultOpen: true`: selecting an
 element opens the drawer with all three side by side.
+
+The Site editor has a Design and a Code mode (see `docs/editor.md` → "Design
+and Code modes"); in Code mode breakpoints are only preview widths and style
+edits land on the base styles. A plugin reads the current mode from
+`api.editor.store.read().editorMode` (`undefined` on editors without modes)
+and can switch it with `setEditorMode('design' | 'code')`.
 
 `api.editor.panels.placements` lists the placements the running editor
 supports. Feature-detect with it — an older editor without zones omits it (or
@@ -1492,7 +1500,7 @@ Risk levels:
 | `editor.store.write`        | Editor               | High      | Mutate editor store state through a host transaction                    |
 | `editor.fragments`          | Editor               | High      | Insert site fragments into the open document (may add classes, tokens, components, media and data tables) and apply themes (replace the site's design variables) |
 | `editor.canvas`             | Editor               | High      | Register canvas overlay React components                                |
-| `editor.panels`             | Editor               | Medium    | Register editor panels in the Site editor's workspace zones (left or right sidebar, bottom drawer, floating; see "Editor panels and the workspace zones"). Use `definePluginPanel({ id, label, iconName, accent?, placement?, showWhen?, defaultOpen?, headerComponent? })` from the SDK — `accent` pins a specific rail tint; omit it to let the host derive one automatically from the panel identity. |
+| `editor.panels`             | Editor               | Medium    | Register editor panels in the Site editor's workspace zones (left or right sidebar, bottom drawer, floating; see "Editor panels and the workspace zones"). Use `definePluginPanel({ id, label, iconName, accent?, placement?, showWhen?, defaultOpen?, modes?, headerComponent? })` from the SDK — `accent` pins a specific rail tint; omit it to let the host derive one automatically from the panel identity. |
 | `modules.register`          | Editor / manifest    | High      | Ship new modules to the canvas module library                           |
 | `loops.register`            | Editor / server / manifest | Medium | Register custom `base.loop` sources                                  |
 | `visualComponents.register` | Admin / manifest     | Medium    | Ship VCs / page templates / class / layout packs (via `pack/site.json`) |

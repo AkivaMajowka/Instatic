@@ -141,7 +141,9 @@ const BUDGETS: ChunkBudget[] = [
     // session uses, so it belongs in the body rather than a lazy chunk.
     // Raised to 798 KB for open-on-hover zones (reveal strips, hover timing,
     // grip-menu and Panel Manager options) and the live-frame width model.
-    maxBytes: 798_000,
+    // Raised to 800 KB for the Design / Code modes (rail switch, per-mode
+    // layouts, preview-width picker): ~1 KB raw on every Site session.
+    maxBytes: 800_000,
     rationale:
       'post-paint Site editor body (canvas + panels + modules + publisher). ' +
       'Current ~724 KB raw / ~228 KB gzipped after moving Import HTML behind ' +

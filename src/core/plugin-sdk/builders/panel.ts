@@ -43,6 +43,7 @@
 
 import type { ComponentType } from 'react'
 import type {
+  PluginEditorMode,
   PluginEditorPanel,
   PluginEditorPanelAccent,
   PluginEditorPanelPlacement,
@@ -71,6 +72,8 @@ export interface DefinePluginEditorPanelConfig {
   showWhen?: 'always' | 'selection'
   /** Open without a rail click until the user closes it. Default `false`. */
   defaultOpen?: boolean
+  /** Editor modes the panel shows in. Default: every mode. */
+  modes?: readonly PluginEditorMode[]
   /**
    * React component rendered into the panel body. The host's `PanelHeader`
    * already renders the title + close button — this component renders the
@@ -87,19 +90,28 @@ export interface DefinePluginEditorPanelConfig {
 const PANEL_ID_PATTERN = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/
 const PANEL_PLACEMENTS: ReadonlySet<string> = new Set<PluginEditorPanelPlacement>(['left', 'right', 'bottom', 'floating'])
 const PANEL_SHOW_WHEN: ReadonlySet<string> = new Set(['always', 'selection'])
+const EDITOR_MODES: ReadonlySet<string> = new Set<PluginEditorMode>(['design', 'code'])
 
 /**
- * Why a panel's `placement` or `showWhen` is not one the editor knows, or
- * null. The builder and the host's `editor.panels.register` both check it —
+ * Why a panel's `placement`, `showWhen` or `modes` is not one the editor
+ * knows, or null. The builder and the host's `editor.panels.register` both check it —
  * a panel registered without the builder (or from untyped JS) would
  * otherwise land in no zone and never show.
  */
-export function invalidPluginPanelOptions(panel: Pick<PluginEditorPanel, 'id' | 'placement' | 'showWhen'>): string | null {
+export function invalidPluginPanelOptions(
+  panel: Pick<PluginEditorPanel, 'id' | 'placement' | 'showWhen' | 'modes'>,
+): string | null {
   if (panel.placement !== undefined && !PANEL_PLACEMENTS.has(panel.placement)) {
     return `Editor panel "${panel.id}" has unknown placement "${panel.placement}" (left, right, bottom or floating).`
   }
   if (panel.showWhen !== undefined && !PANEL_SHOW_WHEN.has(panel.showWhen)) {
     return `Editor panel "${panel.id}" has unknown showWhen "${panel.showWhen}" (always or selection).`
+  }
+  if (panel.modes !== undefined) {
+    const unknown = Array.isArray(panel.modes) ? panel.modes.find((mode) => !EDITOR_MODES.has(mode)) : panel.modes
+    if (!Array.isArray(panel.modes) || panel.modes.length === 0 || unknown !== undefined) {
+      return `Editor panel "${panel.id}" has invalid modes (a non-empty list of design and code).`
+    }
   }
   return null
 }
@@ -135,6 +147,7 @@ export function definePluginPanel(
     placement: config.placement,
     showWhen: config.showWhen,
     defaultOpen: config.defaultOpen,
+    modes: config.modes,
     component: config.component,
     headerComponent: config.headerComponent,
   }

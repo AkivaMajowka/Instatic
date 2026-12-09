@@ -5,7 +5,8 @@
  *   available (permissions) && enabled (Panel Manager) && open && in context
  *
  * where "in context" is a selection for Properties and for plugin panels
- * registered with `showWhen: 'selection'`.
+ * registered with `showWhen: 'selection'`. A plugin panel registered for
+ * other editor modes (`modes`) isn't available in the current one.
  */
 import type { RegisteredPluginEditorPanel } from '@core/plugin-sdk'
 import type { EditorStore } from '@site/store/types'
@@ -50,6 +51,7 @@ export interface WorkspacePanelEntry {
 
 type WorkspaceState = Pick<
   EditorStore,
+  | 'editorMode'
   | 'panelPlacements'
   | 'panelOrder'
   | 'disabledPanels'
@@ -82,15 +84,16 @@ export function workspacePanelEntries(
       const plugin = plugins.find((panel) => panel.id === pluginId) ?? null
       const open = plugin ? isPluginPanelOpen(state.pluginPanelOpen, plugin) : false
       const inContext = plugin?.showWhen === 'selection' ? state.selectedNodeId !== null : true
+      const available = access.editable && plugin !== null && (plugin.modes?.includes(state.editorMode) ?? true)
       return {
         id,
         label: plugin?.label ?? pluginId,
         placement: placementOf(state, id, plugins),
         placements: placementsFor(id),
-        available: access.editable && plugin !== null,
+        available,
         enabled,
         open,
-        visible: access.editable && plugin !== null && enabled && open && inContext,
+        visible: available && enabled && open && inContext,
         plugin,
       }
     }

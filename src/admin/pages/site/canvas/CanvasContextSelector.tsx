@@ -1,4 +1,8 @@
-/** The design canvas picker for viewport and custom style contexts. */
+/**
+ * The design canvas picker for viewport and custom style contexts. In Code
+ * mode it only picks a preview width: style edits don't follow breakpoints
+ * there, and custom contexts are written as CSS.
+ */
 import { lazy, Suspense, useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useEditorStore } from '@site/store/store'
 import type { Breakpoint, ConditionDef } from '@core/page-tree'
@@ -38,7 +42,8 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
   const breakpoints = useEditorStore((s) => s.site?.breakpoints ?? EMPTY_BREAKPOINTS)
   const conditions = useEditorStore((s) => s.site?.conditions ?? EMPTY_CONDITIONS)
   const activeBreakpointId = useEditorStore((s) => s.activeBreakpointId)
-  const activeConditionId = useEditorStore((s) => s.activeConditionId)
+  const codeMode = useEditorStore((s) => s.editorMode === 'code')
+  const activeConditionId = useEditorStore((s) => (s.editorMode === 'code' ? null : s.activeConditionId))
   const setActiveConditionId = useEditorStore((s) => s.setActiveConditionId)
   const removeCondition = useEditorStore((s) => s.removeCondition)
   const removeBreakpoint = useEditorStore((s) => s.removeBreakpoint)
@@ -69,6 +74,7 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
   const activeBp = breakpoints.find((b) => b.id === activeBreakpointId) ?? breakpoints[0]
 
   const label = activeCondition?.label ?? activeBp.label
+  const pickerName = codeMode ? 'Preview width' : 'Editing context'
   const closeMenu = () => setMenu(null)
   const focusTrigger = () => {
     // A new context can replace the trigger's tooltip wrapper during commit.
@@ -82,7 +88,7 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
       pick: () => onPickBreakpoint(bp.id), edit: { bp }, kind: 'breakpoint',
       remove: breakpoints.length > 1 ? () => removeBreakpoint(bp.id) : null,
     })),
-    ...conditions.map(def => {
+    ...(codeMode ? [] : conditions).map(def => {
       const query = conditionLabel(def.condition)
       return {
         id: def.id, label: def.label, detail: def.label.trim() === query.trim() ? null : query,
@@ -100,7 +106,7 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
       data-testid="canvas-context-selector"
       onClick={stopCanvasInteraction}
       onMouseDown={stopCanvasInteraction}
-      aria-label="Editing context"
+      aria-label={pickerName}
     >
       <div className={styles.notch} data-canvas-context-notch="">
         <Button
@@ -111,8 +117,8 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
           className={styles.triggerPill}
           aria-haspopup="menu"
           aria-expanded={menu !== null}
-          aria-label={`Editing context: ${label}`}
-          tooltip={compact ? `Editing context: ${label}` : 'Editing context'}
+          aria-label={`${pickerName}: ${label}`}
+          tooltip={compact ? `${pickerName}: ${label}` : pickerName}
           onClick={() => setMenu(menu ? null : 'pick')}
           onKeyDown={(event) => {
             event.stopPropagation()
@@ -137,7 +143,7 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
       {menu && (
         <ContextMenu
           ref={menuRef}
-          ariaLabel={menu === 'pick' ? 'Editing context' : 'Manage contexts'}
+          ariaLabel={menu === 'pick' ? pickerName : 'Manage contexts'}
           maxHeight={400}
           onKeyDown={(event) => {
             event.stopPropagation()
@@ -204,20 +210,22 @@ export function CanvasContextSelector({ compact, phone, onPickBreakpoint }: Cont
               )}
             </div>
           ))}
-          <ContextMenuSeparator />
+          {!codeMode && <ContextMenuSeparator />}
           {menu === 'manage' && (
             <ContextMenuItem className={styles.menuRowMain} onClick={() => { closeMenu(); setDialog('add') }}>
               <PlusIcon size={12} aria-hidden="true" />
               Add context…
             </ContextMenuItem>
           )}
-          <ContextMenuItem
-            className={styles.menuRowMain}
-            onClick={() => setMenu(menu === 'pick' ? 'manage' : 'pick')}
-          >
-            <SlidersHorizontalIcon size={12} aria-hidden="true" />
-            {menu === 'pick' ? 'Manage contexts…' : 'Back to picker'}
-          </ContextMenuItem>
+          {!codeMode && (
+            <ContextMenuItem
+              className={styles.menuRowMain}
+              onClick={() => setMenu(menu === 'pick' ? 'manage' : 'pick')}
+            >
+              <SlidersHorizontalIcon size={12} aria-hidden="true" />
+              {menu === 'pick' ? 'Manage contexts…' : 'Back to picker'}
+            </ContextMenuItem>
+          )}
         </ContextMenu>
       )}
 

@@ -9,3 +9,9 @@
   display: inline-flex;
   width: 12px;
 }
+
+/* A rarely needed action: quieter than the switches above it. */
+.reset {
+  color: var(--text-subtle);
+  font-size: var(--text-xs);
+}

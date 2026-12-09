@@ -1,0 +1,5 @@
+/* Code mode on: the rail's pressed look, in the lilac rail tint (--accent-2). */
+.modeButton.modeButton[aria-pressed="true"] {
+    background: color-mix(in oklab, var(--accent-2) 16%, transparent);
+    color: var(--accent-2);
+}

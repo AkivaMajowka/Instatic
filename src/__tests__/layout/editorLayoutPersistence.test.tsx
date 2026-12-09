@@ -488,7 +488,7 @@ describe('AdminCanvasLayout — permanent panel rail', () => {
     // used to resolve to — consolidating into one rail button shouldn't
     // change its established color.
     expect(primaryAccents[0]).toBe('gold')
-    expect(globalButtons.map((button) => button.getAttribute('data-testid'))).toEqual(['panel-rail-agent', 'panel-manager-button'])
+    expect(globalButtons.map((button) => button.getAttribute('data-testid'))).toEqual(['panel-rail-agent', 'editor-mode-button', 'panel-manager-button'])
     expect(globalButtons[0]?.getAttribute('data-icon')).toBe('ai-settings-solid')
     expect(globalButtons[0]?.getAttribute('data-accent')).toBeTruthy()
     expect(rail.lastElementChild).toBe(screen.getByTestId('panel-rail-global'))

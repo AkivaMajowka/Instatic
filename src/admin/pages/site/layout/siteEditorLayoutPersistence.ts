@@ -14,7 +14,14 @@ import {
   clampBottomZoneHeight,
   clampSidebarWidth,
 } from '@admin/state/workspaceLayout'
-import { isPanelPlacement, type PanelPlacement, type PanelZone, type ToolPanelId } from '@site/workspace/workspaceModel'
+import {
+  isEditorMode,
+  isPanelPlacement,
+  type EditorMode,
+  type PanelPlacement,
+  type PanelZone,
+  type ToolPanelId,
+} from '@site/workspace/workspaceModel'
 
 type EditorStoreApi = UseBoundStore<StoreApi<EditorStore>>
 
@@ -42,7 +49,42 @@ export type SiteLayoutSelection = readonly [
   bottomZoneHeight: number,
   panelSizes: Record<string, number>,
   hoverZones: PanelZone[],
+  editorMode: EditorMode,
+  modeLayouts: Partial<Record<EditorMode, StoredWorkspaceLayout>>,
 ]
+
+/**
+ * Where each mode's panels start before the user has arranged them. Design is
+ * the editor as it ships; Code docks Explorer above Properties on the right,
+ * leaving the bottom drawer to code panels. Sidebar widths aren't set, so a
+ * mode starts at the widths in use.
+ */
+export const EDITOR_MODE_LAYOUTS: Record<EditorMode, StoredWorkspaceLayout> = {
+  design: {
+    rightOpen: true,
+    explorerPanelTab: 'layers',
+    propertiesPanelMode: 'docked',
+    openToolPanels: ['explorer'],
+    panelPlacements: {},
+    panelOrder: [],
+    disabledPanels: [],
+    pluginPanelOpen: {},
+    panelSizes: {},
+    hoverZones: [],
+  },
+  code: {
+    rightOpen: true,
+    explorerPanelTab: 'layers',
+    propertiesPanelMode: 'docked',
+    openToolPanels: ['explorer'],
+    panelPlacements: { explorer: 'right' },
+    panelOrder: ['explorer', 'properties'],
+    disabledPanels: [],
+    pluginPanelOpen: {},
+    panelSizes: {},
+    hoverZones: [],
+  },
+}
 
 const TOOL_PANEL_IDS: ToolPanelId[] = ['explorer', 'selectors', 'framework', 'dependencies', 'agent']
 
@@ -107,6 +149,8 @@ export function selectSiteLayoutState(s: EditorStore): SiteLayoutSelection {
     s.bottomZoneHeight,
     s.panelSizes,
     s.hoverZones,
+    s.editorMode,
+    s.modeLayouts,
   ] as const
 }
 
@@ -114,6 +158,7 @@ export function sameLayoutSelection<T extends readonly unknown[]>(a: T, b: T): b
   return a.length === b.length && a.every((value, index) => Object.is(value, b[index]))
 }
 
+/** The current mode's panel layout (without the mode itself or the other modes' layouts). */
 export function siteLayoutFromSelection(selection: SiteLayoutSelection): StoredWorkspaceLayout {
   const [
     explorer, propertiesOpen, selectors, framework, dependencies, codeEditorOpen, agent,
@@ -140,39 +185,55 @@ export function siteLayoutFromSelection(selection: SiteLayoutSelection): StoredW
   }
 }
 
-export function restoreStoredSiteEditorLayout(api: EditorStoreApi, layout: StoredWorkspaceLayout): void {
-  // Read a plain snapshot, not the recipe's draft: stored arrays and records
-  // fall back to the current values, and a draft reference returned through
-  // `rawReturn` would be revoked once the recipe ends.
-  const state = api.getState()
+function storedModeLayouts(value: Record<string, StoredWorkspaceLayout> | undefined) {
+  const layouts: Partial<Record<EditorMode, StoredWorkspaceLayout>> = {}
+  for (const [mode, layout] of Object.entries(value ?? {})) {
+    if (isEditorMode(mode)) layouts[mode] = layout
+  }
+  return layouts
+}
+
+/**
+ * The store values for a stored panel layout. Fields the layout doesn't set
+ * keep their value in `state`, which must be a plain snapshot — not a recipe
+ * draft, whose references are revoked once the recipe ends.
+ */
+export function siteLayoutState(state: EditorStore, layout: StoredWorkspaceLayout) {
   const openTools = layout.openToolPanels
   const isOpen = (panel: ToolPanelId) => (openTools ? openTools.includes(panel) : isToolPanelOpen(state, panel))
-  api.setState(() => {
-    return rawReturn({
-      propertiesPanel: {
-        ...state.propertiesPanel,
-        collapsed: !boolOrCurrent(layout.rightOpen, !state.propertiesPanel.collapsed),
-        width: finiteNumberOrCurrent(layout.rightWidth, state.propertiesPanel.width),
-      },
-      propertiesPanelMode: propertiesMode(layout, state.propertiesPanelMode),
-      leftSidebarWidth: clampSidebarWidth(finiteNumberOrCurrent(layout.leftWidth, state.leftSidebarWidth || LEFT_SIDEBAR_DEFAULT_WIDTH)),
-      explorerPanelTab: explorerTab(layout.explorerPanelTab, state.explorerPanelTab),
-      codeEditorPanelOpen: boolOrCurrent(layout.codeEditorPanelOpen, state.codeEditorPanelOpen),
-      activeEditorFileId: layout.activeEditorFileId !== undefined ? layout.activeEditorFileId : state.activeEditorFileId,
-      explorerPanelOpen: isOpen('explorer'),
-      selectorsPanelOpen: isOpen('selectors'),
-      frameworkPanelOpen: isOpen('framework'),
-      dependenciesPanelOpen: isOpen('dependencies'),
-      isAgentOpen: isOpen('agent'),
-      panelPlacements: storedPlacements(layout.panelPlacements, state.panelPlacements),
-      panelOrder: layout.panelOrder ?? state.panelOrder,
-      disabledPanels: layout.disabledPanels ?? state.disabledPanels,
-      pluginPanelOpen: layout.pluginPanelOpen ?? state.pluginPanelOpen,
-      bottomZoneHeight: clampBottomZoneHeight(finiteNumberOrCurrent(layout.bottomZoneHeight, state.bottomZoneHeight)),
-      panelSizes: storedPanelSizes(layout.panelSizes, state.panelSizes),
-      hoverZones: storedHoverZones(layout.hoverZones, state.hoverZones),
-    } satisfies Partial<EditorStore>)
-  })
+  return {
+    propertiesPanel: {
+      ...state.propertiesPanel,
+      collapsed: !boolOrCurrent(layout.rightOpen, !state.propertiesPanel.collapsed),
+      width: finiteNumberOrCurrent(layout.rightWidth, state.propertiesPanel.width),
+    },
+    propertiesPanelMode: propertiesMode(layout, state.propertiesPanelMode),
+    leftSidebarWidth: clampSidebarWidth(finiteNumberOrCurrent(layout.leftWidth, state.leftSidebarWidth || LEFT_SIDEBAR_DEFAULT_WIDTH)),
+    explorerPanelTab: explorerTab(layout.explorerPanelTab, state.explorerPanelTab),
+    codeEditorPanelOpen: boolOrCurrent(layout.codeEditorPanelOpen, state.codeEditorPanelOpen),
+    activeEditorFileId: layout.activeEditorFileId !== undefined ? layout.activeEditorFileId : state.activeEditorFileId,
+    explorerPanelOpen: isOpen('explorer'),
+    selectorsPanelOpen: isOpen('selectors'),
+    frameworkPanelOpen: isOpen('framework'),
+    dependenciesPanelOpen: isOpen('dependencies'),
+    isAgentOpen: isOpen('agent'),
+    panelPlacements: storedPlacements(layout.panelPlacements, state.panelPlacements),
+    panelOrder: layout.panelOrder ?? state.panelOrder,
+    disabledPanels: layout.disabledPanels ?? state.disabledPanels,
+    pluginPanelOpen: layout.pluginPanelOpen ?? state.pluginPanelOpen,
+    bottomZoneHeight: clampBottomZoneHeight(finiteNumberOrCurrent(layout.bottomZoneHeight, state.bottomZoneHeight)),
+    panelSizes: storedPanelSizes(layout.panelSizes, state.panelSizes),
+    hoverZones: storedHoverZones(layout.hoverZones, state.hoverZones),
+  } satisfies Partial<EditorStore>
+}
+
+export function restoreStoredSiteEditorLayout(api: EditorStoreApi, layout: StoredWorkspaceLayout): void {
+  const state = api.getState()
+  api.setState(() => rawReturn({
+    ...siteLayoutState(state, layout),
+    editorMode: isEditorMode(layout.editorMode) ? layout.editorMode : state.editorMode,
+    modeLayouts: layout.modeLayouts ? storedModeLayouts(layout.modeLayouts) : state.modeLayouts,
+  } satisfies Partial<EditorStore>))
 }
 
 export function restorePersistedSiteEditorLayout(api: EditorStoreApi): void {
@@ -180,5 +241,6 @@ export function restorePersistedSiteEditorLayout(api: EditorStoreApi): void {
 }
 
 export function writeSiteEditorLayout(selection: SiteLayoutSelection): void {
-  writeWorkspaceLayout('site', siteLayoutFromSelection(selection))
+  const [editorMode, modeLayouts] = [selection[19], selection[20]]
+  writeWorkspaceLayout('site', { ...siteLayoutFromSelection(selection), editorMode, modeLayouts })
 }

@@ -7,8 +7,19 @@
  * Manager, which plugin panels are open, and the bottom drawer's height.
  * Built-in tools keep their own open flags (`explorerPanelOpen`, …) and
  * Properties its `propertiesPanelMode`/`propertiesPanel.collapsed`.
+ *
+ * It also holds the editor mode (Design / Code). Each mode has its own panel
+ * layout: switching mode puts the current layout aside and brings back the
+ * other mode's, or that mode's starting layout the first time.
  */
 import type { EditorStoreSliceCreator } from '@site/store/types'
+import type { StoredWorkspaceLayout } from '@admin/state/workspaceLayoutStorage'
+import {
+  EDITOR_MODE_LAYOUTS,
+  selectSiteLayoutState,
+  siteLayoutFromSelection,
+  siteLayoutState,
+} from '@site/layout/siteEditorLayoutPersistence'
 import { pluginRuntime } from '@core/plugins/runtime'
 import {
   BOTTOM_ZONE_DEFAULT_HEIGHT,
@@ -17,6 +28,7 @@ import {
 import {
   orderAfterMove,
   placementsFor,
+  type EditorMode,
   type PanelPlacement,
   type PanelZone,
   type PluginPanelDefaults,
@@ -46,6 +58,10 @@ export interface WorkspaceSlice {
   hoverZones: PanelZone[]
   /** The hover zone currently slid in, if any (not persisted). */
   revealedZone: PanelZone | null
+  /** Design (the visual editor as it ships) or Code (hand-written HTML and CSS). */
+  editorMode: EditorMode
+  /** The layout each other mode had when the user switched away from it. */
+  modeLayouts: Partial<Record<EditorMode, StoredWorkspaceLayout>>
 
   /**
    * Move a panel into `placement`, just before `beforeId` (a panel in that
@@ -64,6 +80,14 @@ export interface WorkspaceSlice {
   setZoneOpensOnHover: (zone: PanelZone, onHover: boolean) => void
   /** Slide a hover zone in (or put it away with `null`). */
   setRevealedZone: (zone: PanelZone | null) => void
+  /**
+   * Switch the editor mode, swapping in that mode's panel layout. Entering
+   * Code mode also leaves any custom context (style edits there go to the
+   * base styles).
+   */
+  setEditorMode: (mode: EditorMode) => void
+  /** Put the current mode's panels back where that mode starts (`EDITOR_MODE_LAYOUTS`). */
+  resetModeLayout: () => void
 }
 
 declare module '@site/store/types' {
@@ -88,6 +112,8 @@ export const createWorkspaceSlice: EditorStoreSliceCreator<WorkspaceSlice> = (se
   panelSizes: {},
   hoverZones: [],
   revealedZone: null,
+  editorMode: 'design',
+  modeLayouts: {},
 
   movePanel: (id, placement, beforeId = null) => {
     if (!placementsFor(id).includes(placement)) return
@@ -147,6 +173,31 @@ export const createWorkspaceSlice: EditorStoreSliceCreator<WorkspaceSlice> = (se
   setRevealedZone: (zone) => {
     if (get().revealedZone === zone) return
     set({ revealedZone: zone })
+  },
+
+  setEditorMode: (mode) => {
+    const state = get()
+    if (state.editorMode === mode) return
+    const leaving = siteLayoutFromSelection(selectSiteLayoutState(state))
+    const layout = siteLayoutState(state, state.modeLayouts[mode] ?? EDITOR_MODE_LAYOUTS[mode])
+    set((draft) => {
+      Object.assign(draft, layout)
+      draft.modeLayouts[draft.editorMode] = leaving
+      delete draft.modeLayouts[mode]
+      draft.editorMode = mode
+      draft.revealedZone = null
+      if (mode === 'code') draft.activeConditionId = null
+    })
+  },
+
+  resetModeLayout: () => {
+    const state = get()
+    const layout = siteLayoutState(state, EDITOR_MODE_LAYOUTS[state.editorMode])
+    set((draft) => {
+      Object.assign(draft, layout)
+      draft.bottomZoneHeight = BOTTOM_ZONE_DEFAULT_HEIGHT
+      draft.revealedZone = null
+    })
   },
 
   setBottomZoneHeight: (height) => {

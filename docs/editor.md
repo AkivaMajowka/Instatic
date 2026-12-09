@@ -533,7 +533,7 @@ Canvas-internal values are not CSS tokens — they are raw integers intentionall
 
 ### Panel rail
 
-42px-wide vertical strip on the far left. A short divider separates installed plugin panels from the built-in panels when both groups are present. Primary navigation panels sit in the top group; global workspace actions such as the AI assistant are pinned to the bottom group. Each button gets an automatic rail tint from its full panel identity, with repeats avoided inside the visible rail group, and opens or closes its panel in whichever zone it sits (see [Workspace zones](#workspace-zones)). The bottom group also holds the **Panel Manager** button. Panels switched off there leave the rail. Implementation: `src/admin/pages/site/sidebars/PanelRail/PanelRail.module.css`.
+42px-wide vertical strip on the far left. A short divider separates installed plugin panels from the built-in panels when both groups are present. Primary navigation panels sit in the top group; global workspace actions such as the AI assistant are pinned to the bottom group. Each button gets an automatic rail tint from its full panel identity, with repeats avoided inside the visible rail group, and opens or closes its panel in whichever zone it sits (see [Workspace zones](#workspace-zones)). The bottom group also holds the **Code mode** switch (see [Design and Code modes](#design-and-code-modes)) and the **Panel Manager** button. Panels switched off there leave the rail. Implementation: `src/admin/pages/site/sidebars/PanelRail/PanelRail.module.css`.
 
 In portrait viewports up to 760px wide, the Site, Content, Data and Media workspaces place the docked rail panel below the canvas. Closing it gives the canvas the full workspace height. Returning to a wider viewport restores the saved sidebar width.
 
@@ -577,7 +577,9 @@ Moving panels:
 
 The **Panel Manager** (rail, bottom group) switches panels on and off. A panel
 switched off is gone everywhere, rail included; switching Properties off means
-selecting never opens it.
+selecting never opens it. Its last item, "Reset layout" ("Reset Code layout" in
+Code mode), puts the current mode's panels back where that mode starts
+(`resetModeLayout`); the other mode's layout is left alone.
 
 State lives in `workspaceSlice` (`panelPlacements`, `panelOrder`,
 `disabledPanels`, `pluginPanelOpen`, `bottomZoneHeight`); the model is pure
@@ -628,6 +630,33 @@ drawer holds its resize grip (a centred pill) and the canvas becomes a card
 with rounded bottom corners. Drag the grip, or use ↑/↓ (16px), Home and End.
 During a drag only `--bottom-zone-height` changes; `bottomZoneHeight`
 (160–720px) is set on release.
+
+### Design and Code modes
+
+The Site editor has two modes, switched from the rail (the `</>` button above
+the Panel Manager) or Spotlight ("Toggle Code mode"); `editorMode` in
+`workspaceSlice`, persisted with the site layout.
+
+- **Design** is the visual editor as it ships: the breakpoint / context picker
+  scopes style edits, and Properties writes breakpoint overrides on a
+  non-default breakpoint.
+- **Code** is for writing HTML and CSS by hand. Breakpoints are only canvas
+  preview widths: `selectStyleContextId` / `selectStyleConditionId` return
+  null and `selectEditingBreakpointId` returns `'desktop'`, so every style and
+  prop edit lands on the base styles and props. The canvas picker lists
+  breakpoints as "Preview width" and hides custom contexts and their
+  management; entering Code mode leaves any active custom context. Styles
+  already stored per breakpoint or context still publish and still render on
+  the matching frame — Code mode only stops creating new ones. Plugin panels
+  registered with `modes: ['code']` (code views) show only here.
+
+Each mode keeps its own panel layout (placements, order, switched-off panels,
+open panels, hover zones, drawer height). The current mode's layout lives in
+the usual store fields; `setEditorMode` puts it aside in `modeLayouts` and
+brings back the other mode's, or that mode's starting layout from
+`EDITOR_MODE_LAYOUTS` the first time: Design starts as the editor ships, Code
+docks Explorer above Properties in the right sidebar and leaves the bottom
+drawer to code panels.
 
 ### The built-in panels
 
