@@ -24,8 +24,9 @@ import { expandAbbreviation } from './authoring/emmet'
 import { canvasDocuments } from './canvas'
 import { addClassToNode, matchingClassNames } from './classes'
 import { requestCssEditorFocus } from './cssFocus'
-import { CSS_PANEL_ID, revealPanel } from './editorApi'
+import { CSS_PANEL_ID, editorState, revealPanel } from './editorApi'
 import { setPickedRuleId } from './pickedRule'
+import { inDesignMode } from './workspaceSupport'
 import { insertHtmlAtSelection, type InsertPlace } from './html/insertHtml'
 
 export type CommandMode = 'selector' | 'insert'
@@ -53,7 +54,11 @@ function shortcutMode(event: KeyboardEvent): CommandMode | null {
   return event.shiftKey ? 'insert' : 'selector'
 }
 
-/** Calls `onOpen` for ⌘↵ / ⌘⇧↵ pressed outside text fields, in the admin window or any canvas frame. */
+/**
+ * Calls `onOpen` for ⌘↵ / ⌘⇧↵ pressed outside text fields, in the admin window
+ * or any canvas frame — except in the editor's Design mode, which keeps its
+ * own keys (the ⌘K commands still open the bar there).
+ */
 function useCommandShortcuts(onOpen: (mode: CommandMode) => void): void {
   const openRef = useRef(onOpen)
   useEffect(() => {
@@ -62,7 +67,7 @@ function useCommandShortcuts(onOpen: (mode: CommandMode) => void): void {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const mode = shortcutMode(event)
-      if (!mode || event.defaultPrevented || isTypingTarget(event.target)) return
+      if (!mode || event.defaultPrevented || isTypingTarget(event.target) || inDesignMode(editorState())) return
       event.preventDefault()
       openRef.current(mode)
     }

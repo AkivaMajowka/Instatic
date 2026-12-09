@@ -12,6 +12,8 @@ Code-first authoring for the selected element, as an editor plugin: **HTML**, **
 
 **On an Instatic editor with workspace zones** (left and right sidebars plus a bottom drawer under the canvas), the three views are three separate panels. They sit side by side in the bottom drawer and appear when you select an element, like a code-first builder's bottom bar; deselecting puts them away. Drag a panel's header grip to move it to a sidebar, or use the grip's menu. The editor's **Panel Manager** (rail, bottom) switches any panel off, the visual Properties panel included.
 
+**On an editor with a Code mode** (the `</>` switch in the rail), the code panels and the ⌘↵ / ⌘⇧↵ command bar belong to Code mode, and Design mode stays as the editor ships. In Code mode breakpoints are only preview widths: style edits always go to the base styles, so write responsive rules as `@media` / `@container` queries in the CSS panel.
+
 **On an older Instatic editor**, the views share one **Code** panel in the left sidebar. Docked, it shows one view at a time; undock it and stretch it wide to get the three side by side. Switches at the top of the panel turn each view on or off and turn off the host's **Visual panel** (Properties), so selecting goes straight to code. The same switches are ⌘K commands (*Toggle visual style panel*, *Toggle HTML code view*, …), saved in this browser.
 
 The plugin picks the mode itself: it checks `api.editor.panels.placements` for a bottom zone.

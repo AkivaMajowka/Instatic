@@ -21,7 +21,7 @@ import { resetPreferencesCache } from './preferences'
 const manifest: PluginManifest = {
   id: 'instatic.code-panels',
   name: 'Code Panels',
-  version: '0.9.4',
+  version: '0.10.0',
   apiVersion: 1,
   description: 'test',
   permissions: ['editor.code', 'editor.panels', 'editor.canvas', 'editor.commands', 'editor.store.read', 'editor.store.write'],

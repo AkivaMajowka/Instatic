@@ -4,7 +4,8 @@
  *
  * On an editor with workspace zones the three views are separate panels in
  * the bottom drawer, opening on selection; on an older editor they share one
- * Code panel.
+ * Code panel. On an editor with a Code mode, the panels and the command bar
+ * belong to that mode, leaving Design mode as the editor ships.
  */
 import type { EditorPluginApi } from '@core/plugin-sdk'
 import { CodePanel } from './CodePanel'
@@ -88,7 +89,7 @@ function registerSelectionCommands(api: EditorPluginApi) {
  * editor's own Panel Manager.
  */
 function registerZonePanels(api: EditorPluginApi) {
-  const fields = { placement: 'bottom', showWhen: 'selection', defaultOpen: true } as const
+  const fields = { placement: 'bottom', showWhen: 'selection', defaultOpen: true, modes: ['code'] } as const
   api.editor.panels.register(zonePanel({ id: 'instatic.code-panels.html', label: 'HTML', iconName: 'code', accent: 'lilac', component: HtmlPanel }, fields))
   api.editor.panels.register(zonePanel({ id: CSS_PANEL_ID, label: 'CSS', iconName: 'paint-bucket', accent: 'sky', component: CssPanel }, { ...fields, headerComponent: CssPanelHeader }))
   api.editor.panels.register(zonePanel({ id: 'instatic.code-panels.js', label: 'JS', iconName: 'box', accent: 'peach', component: JsPanel }, fields))

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import type { EditorPluginApi, PluginCanvasOverlay, PluginEditorPanel } from '@core/plugin-sdk'
 import * as plugin from './index'
 import { CommandBar } from './CommandBar'
-import { supportsWorkspaceZones } from './workspaceSupport'
+import { inDesignMode, supportsWorkspaceZones } from './workspaceSupport'
 
 function fakeApi(placements?: readonly string[]) {
   const panels: PluginEditorPanel[] = []
@@ -20,6 +20,14 @@ function fakeApi(placements?: readonly string[]) {
 
 afterEach(() => plugin.deactivate())
 
+describe('editor mode', () => {
+  it('is Design only on an editor that has modes and is in Design mode', () => {
+    expect(inDesignMode({ editorMode: 'design' })).toBe(true)
+    expect(inDesignMode({ editorMode: 'code' })).toBe(false)
+    expect(inDesignMode({})).toBe(false)
+  })
+})
+
 describe('workspace zones support', () => {
   it('detects an editor with a bottom zone', () => {
     expect(supportsWorkspaceZones(fakeApi(['left', 'right', 'bottom', 'floating']).api)).toBe(true)
@@ -34,8 +42,9 @@ describe('workspace zones support', () => {
       'instatic.code-panels.html', 'instatic.code-panels.css', 'instatic.code-panels.js',
     ])
     expect(panels.every((panel) => {
-      const fields = panel as PluginEditorPanel & { placement?: string; showWhen?: string; defaultOpen?: boolean }
+      const fields = panel as PluginEditorPanel & { placement?: string; showWhen?: string; defaultOpen?: boolean; modes?: string[] }
       return fields.placement === 'bottom' && fields.showWhen === 'selection' && fields.defaultOpen === true
+        && fields.modes?.join() === 'code'
     })).toBe(true)
     // The editor's Panel Manager replaces the plugin's own switches; only
     // selection and command-bar commands are added.
