@@ -131,7 +131,7 @@ export function CanvasRoot({ editable = true }: CanvasRootProps) {
   const canvasView = dockedPreview ? 'live' : savedView
   const agentSnapshotCaptureRequest = useEditorStore((s) => s.agentSnapshotCaptureRequest)
   const phone = useMobileViewport()
-  const inspectorDocked = useEditorStore(phone ? selectPropertiesPanelVisible : selectDockedPropertiesVisible)
+  const contextInUse = useEditorStore((s) => s.editorMode === 'code' || (phone ? selectPropertiesPanelVisible : selectDockedPropertiesVisible)(s))
   const isLive = canvasView === 'live'
   const runScripts = useEditorStore((s) => s.runScripts)
   // selectedNodeId is needed here for canvas-level keyboard shortcuts (Delete, Ctrl+D).
@@ -187,7 +187,7 @@ export function CanvasRoot({ editable = true }: CanvasRootProps) {
     action &&
     breakpoints.some((bp) => bp.id === activeBreakpointId && bp.previewFrame !== false)
   const phoneEditing = phone && editingText
-  const showContext = breakpoints.length > 0 && !isLive && !phoneEditing && (phone || inspectorDocked) && (permissions.canEditStyle || permissions.canEditStructure)
+  const showContext = breakpoints.length > 0 && !isLive && !phoneEditing && (phone || contextInUse) && (permissions.canEditStyle || permissions.canEditStructure)
   const toolbarLayout = useCanvasToolbarLayout(canvasRef, editable && !phoneEditing, showContext, phone)
   const compactChrome = toolbarLayout !== 'expanded'
   const [layerActionsFor, setLayerActionsFor] = useState<string | null>(null)
@@ -198,8 +198,8 @@ export function CanvasRoot({ editable = true }: CanvasRootProps) {
   // them all bright.
   const dimInactiveBreakpointsPref = useEditorPreference('dimInactiveBreakpoints')
   const focusActiveBreakpoint =
-    dimInactiveBreakpointsPref && Boolean(selectedNodeId && inspectorDocked)
-  const preserveSelectionWhenActivatingBreakpoint = Boolean(selectedNodeId && inspectorDocked)
+    dimInactiveBreakpointsPref && Boolean(selectedNodeId && contextInUse)
+  const preserveSelectionWhenActivatingBreakpoint = Boolean(selectedNodeId && contextInUse)
 
   // Routes destructive actions through the editor's central confirm dialog.
   // When the `confirmBeforeDelete` preference is off, the commit callback

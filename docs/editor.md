@@ -644,8 +644,8 @@ the Panel Manager) or Spotlight ("Toggle Code mode"); `editorMode` in
   preview widths: `selectStyleContextId` / `selectStyleConditionId` return
   null and `selectEditingBreakpointId` returns `'desktop'`, so every style and
   prop edit lands on the base styles and props. The canvas picker lists
-  breakpoints as "Preview width" and hides custom contexts and their
-  management; entering Code mode leaves any active custom context. Styles
+  breakpoints as "Preview width" (shown with or without Properties) and hides
+  custom contexts and their management; entering Code mode leaves any active custom context. Styles
   already stored per breakpoint or context still publish and still render on
   the matching frame — Code mode only stops creating new ones. Plugin panels
   registered with `modes: ['code']` (code views) show only here.

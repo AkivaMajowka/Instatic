@@ -19,6 +19,7 @@ beforeEach(() => {
     activePageId: null,
     activeDocument: null,
     activeBreakpointId: 'desktop',
+    editorMode: 'design',
     selectedNodeId: null,
     selectedNodeIds: [],
     hoveredNodeId: null,
@@ -90,6 +91,14 @@ describe('canvas breakpoint activation', () => {
     expect(state.activeBreakpointId).toBe('mobile')
     expect(state.selectedNodeId).toBe('other')
     expect(state.selectedNodeIds).toEqual(['other'])
+  })
+
+  it('keeps the preview width picker in Code mode without the Properties panel', () => {
+    const propertiesPanel = { collapsed: true, x: 0, y: 0, width: 360 }
+    renderCanvas({ propertiesPanel })
+    expect(screen.queryByTestId('canvas-context-selector')).toBeNull()
+    act(() => useEditorStore.setState({ editorMode: 'code' }))
+    expect(screen.getByRole('button', { name: 'Preview width: Desktop' })).toBeDefined()
   })
 })
 
