@@ -21,7 +21,7 @@ import { resetPreferencesCache } from './preferences'
 const manifest: PluginManifest = {
   id: 'instatic.code-panels',
   name: 'Code Panels',
-  version: '0.10.0',
+  version: '0.10.1',
   apiVersion: 1,
   description: 'test',
   permissions: ['editor.code', 'editor.panels', 'editor.canvas', 'editor.commands', 'editor.store.read', 'editor.store.write'],
@@ -306,6 +306,23 @@ describe('Code panel', () => {
     expect(pluginRuntime.getPluginCommands().map((c) => c.id)).toContain('instatic.code-panels.toggle-css')
   })
 
+  it('opens on ⌘↵ from a focused row that handles Enter itself', async () => {
+    selectNewBox()
+    let rowEnters = 0
+    render(
+      <>
+        <PluginCanvasOverlayLayer />
+        <div role="treeitem" tabIndex={0} onKeyDown={(event) => { event.preventDefault(); rowEnters += 1 }}>Layer</div>
+      </>,
+    )
+    const row = screen.getByRole('treeitem')
+    act(() => { fireEvent.keyDown(row, { key: 'Enter', metaKey: true }) })
+    expect(await screen.findByRole('combobox', { name: 'Class name' })).toBeDefined()
+    expect(rowEnters).toBe(0)
+    act(() => { fireEvent.keyDown(row, { key: 'Enter' }) })
+    expect(rowEnters).toBe(1)
+  })
+
   it('inserts Emmet markup after or inside the selection from the ⌘⇧↵ insert bar', async () => {
     const sectionId = selectNewBox()
     render(<PluginCanvasOverlayLayer />)
@@ -331,6 +348,31 @@ describe('Code panel', () => {
     fireEvent.change(input, { target: { value: 'h2{Inside}' } })
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
     expect(nodes()[sectionId].children.map((id) => nodes()[id].props.text)).toEqual(['Inside'])
+  })
+
+  it('previews an option only when the pointer moves, and typing ends the preview', async () => {
+    selectNewBox()
+    const card = store().createClass('card', { color: 'red' })
+    store().addNodeClass(store().selectedNodeId!, card.id)
+    render(<PluginEditorPanel panelId={PANEL_ID} />)
+    await waitFor(() => expect(editorView().state.doc.toString()).toContain('color: red'))
+    const text = editorView().state.doc.toString()
+    const grid = () => screen.getByRole('button', { name: 'Insert display grid' })
+    const shown = () => editorView().state.doc.toString()
+
+    // The strip can slide an option under a pointer that stayed still.
+    fireEvent.pointerEnter(grid())
+    fireEvent.pointerMove(grid(), { movementX: 0, movementY: 0 })
+    expect(shown()).toBe(text)
+
+    fireEvent.pointerMove(grid(), { movementX: 2, movementY: 0 })
+    await waitFor(() => expect(shown()).toContain('display: grid'))
+
+    act(() => editorView().focus())
+    fireEvent.keyDown(editorView().contentDOM, { key: 'g' })
+    expect(shown()).toBe(text)
+    replaceDoc(editorView(), text.replace('color: red', 'color: blue'))
+    await waitFor(() => expect(store().site!.styleRules[card.id].styles).toEqual({ color: 'blue' }))
   })
 
   it('switches the CSS tool strip to flex controls once the rule is flex', async () => {

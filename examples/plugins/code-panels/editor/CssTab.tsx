@@ -187,25 +187,29 @@ export function CssTab({ pickedRuleId, chipsInHeader = false }: CssTabProps) {
     setPreview(text)
   }
 
-  /** Apply a strip option: an undoable edit of the real text, caret where the snippet wants it. */
-  const applyEdit = (edit: TextEdit) => {
+  /** End a hover preview: the real text back in the editor, outside the undo history. */
+  const endPreview = () => {
     previewRef.current = null
     setPreview(null)
+    const view = viewRef.current
+    const shown = view?.state.doc.toString()
+    if (!view || shown === undefined || shown === session.text) return
+    view.dispatch({
+      changes: { from: 0, to: shown.length, insert: session.text },
+      selection: { anchor: Math.min(caret ?? 0, session.text.length) },
+      annotations: Transaction.addToHistory.of(false),
+    })
+  }
+
+  /** Apply a strip option: an undoable edit of the real text, caret where the snippet wants it. */
+  const applyEdit = (edit: TextEdit) => {
+    endPreview()
     const view = viewRef.current
     if (!view) return
     const next = edit(session.text)
     if (!next) {
       setStatus({ tone: 'danger', lines: ['Fix the rule\u2019s braces first.'] })
       return
-    }
-    // Leave the preview outside the history, so ⌘Z returns to the real text.
-    const shown = view.state.doc.toString()
-    if (shown !== session.text) {
-      view.dispatch({
-        changes: { from: 0, to: shown.length, insert: session.text },
-        selection: { anchor: Math.min(caret ?? 0, session.text.length) },
-        annotations: Transaction.addToHistory.of(false),
-      })
     }
     view.dispatch({ changes: { from: 0, to: session.text.length, insert: next.text }, selection: { anchor: next.caret } })
     view.focus()
@@ -223,7 +227,12 @@ export function CssTab({ pickedRuleId, chipsInHeader = false }: CssTabProps) {
       {!chipsInHeader && <SelectorChips />}
 
       {loaded ? (
-        <div className="icp-card" data-previewing={preview !== null ? 'true' : undefined}>
+        <div
+          className="icp-card"
+          data-previewing={preview !== null ? 'true' : undefined}
+          // Typing goes into the real text, even with the pointer resting on an option.
+          onKeyDownCapture={() => { if (previewRef.current !== null && viewRef.current?.hasFocus) endPreview() }}
+        >
           <CssQuickActions
             text={session.text}
             caret={caret}

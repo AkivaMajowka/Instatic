@@ -57,7 +57,8 @@ function shortcutMode(event: KeyboardEvent): CommandMode | null {
 /**
  * Calls `onOpen` for ⌘↵ / ⌘⇧↵ pressed outside text fields, in the admin window
  * or any canvas frame — except in the editor's Design mode, which keeps its
- * own keys (the ⌘K commands still open the bar there).
+ * own keys (the ⌘K commands still open the bar there). Listens in the capture
+ * phase: a focused layer row or canvas element treats any Enter as its own.
  */
 function useCommandShortcuts(onOpen: (mode: CommandMode) => void): void {
   const openRef = useRef(onOpen)
@@ -67,15 +68,16 @@ function useCommandShortcuts(onOpen: (mode: CommandMode) => void): void {
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const mode = shortcutMode(event)
-      if (!mode || event.defaultPrevented || isTypingTarget(event.target) || inDesignMode(editorState())) return
+      if (!mode || isTypingTarget(event.target) || inDesignMode(editorState())) return
       event.preventDefault()
+      event.stopPropagation()
       openRef.current(mode)
     }
     const bound = new Set<Document>()
     const bind = () => {
       for (const doc of [document, ...canvasDocuments()]) {
         if (bound.has(doc)) continue
-        doc.addEventListener('keydown', handler)
+        doc.addEventListener('keydown', handler, true)
         bound.add(doc)
       }
     }
@@ -83,7 +85,7 @@ function useCommandShortcuts(onOpen: (mode: CommandMode) => void): void {
     const timer = setInterval(bind, FRAME_SCAN_MS)
     return () => {
       clearInterval(timer)
-      for (const doc of bound) doc.removeEventListener('keydown', handler)
+      for (const doc of bound) doc.removeEventListener('keydown', handler, true)
     }
   }, [])
 }

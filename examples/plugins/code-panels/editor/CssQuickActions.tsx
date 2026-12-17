@@ -13,7 +13,7 @@
  * keyboard) previews the edit — the CSS editor shows the resulting code and
  * the canvas shows the result — and clicking applies it.
  */
-import { useRef, useState, type FocusEvent, type ReactNode } from 'react'
+import { useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useEditorStore } from '@instatic/host-hooks'
 import type { CanvasMeasures } from './canvas'
@@ -79,7 +79,11 @@ export function menuPlacement(
 /** Pointer and keyboard handlers that preview `edit` while the control is hovered or focused. */
 function previewHandlers(edit: TextEdit, onPreview: (edit: TextEdit | null) => void) {
   return {
-    onPointerEnter: () => onPreview(edit),
+    // A move, not an enter: applying an option changes the strip, which can
+    // slide another option under a pointer that stayed still.
+    onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
+      if (event.movementX !== 0 || event.movementY !== 0) onPreview(edit)
+    },
     onPointerLeave: () => onPreview(null),
     // Keyboard focus only: a menu's first item takes focus on open, which
     // must not preview by itself.
